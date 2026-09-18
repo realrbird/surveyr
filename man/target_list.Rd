@@ -3,14 +3,10 @@
 \docType{data}
 \name{target_list}
 \alias{target_list}
-\title{Population Target List for Weighting}
+\title{Population Target List}
 \format{
-A list with 3 elements, one for each demographic variable:
-\describe{
-\item{age_group}{A tibble with columns: \code{age_group} (Factor), \code{COUNT} (numeric population total), \code{Freq} (numeric population percentage, 0-100).}
-\item{sex_group}{A tibble with columns: \code{sex_group} (Factor), \code{COUNT} (numeric population total), \code{Freq} (numeric population percentage, 0-100).}
-\item{region}{A tibble with columns: \code{region} (Factor), \code{COUNT} (numeric population total), \code{Freq} (numeric population percentage, 0-100).}
-}
+A named list with one element per target variable. Each element is a
+tibble with the level column (named for the variable), \code{COUNT} and \code{Freq}.
 }
 \source{
 Synthetic data generated for the \code{surveyr} package.
@@ -19,7 +15,7 @@ Synthetic data generated for the \code{surveyr} package.
 target_list
 }
 \description{
-A list containing population totals and percentages for use in post-stratification
-or calibration weighting examples. The total population count is 100,000.
+Population targets matching \link{survey_df}, in the named-list form
+\code{\link[=svy_rake]{svy_rake()}} accepts.
 }
 \keyword{datasets}

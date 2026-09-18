@@ -7,10 +7,10 @@
 \format{
 A tibble with 2000 rows and 4 variables:
 \describe{
-\item{WEIGHT}{Initial survey weight. Generated to sum close to the population total of 100,000.}
-\item{age_group}{Factor. Categorical age group: '18-30', '31-54', '55+'.}
-\item{sex_group}{Factor. Categorical sex: 'male', 'female'.}
-\item{region}{Factor. Categorical region: 'Northeast', 'Midwest', 'South', 'West'.}
+\item{age_group}{Factor: \code{18-30}, \code{31-54}, \verb{55+}.}
+\item{sex_group}{Factor: \code{male}, \code{female}.}
+\item{region}{Factor: \code{Northeast}, \code{Midwest}, \code{South}, \code{West}.}
+\item{WEIGHT}{Numeric. An initial survey weight summing to about 100,000.}
 }
 }
 \source{
@@ -20,8 +20,6 @@ Synthetic data generated for the \code{surveyr} package.
 survey_df
 }
 \description{
-A synthetic dataset resembling survey data for use in examples and testing.
-The dataset contains 2000 observations and includes an initial survey
-weight (WEIGHT) and demographic variables (age, sex, region).
+A synthetic dataset resembling survey data, for examples and tests.
 }
 \keyword{datasets}
