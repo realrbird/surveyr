@@ -71,8 +71,8 @@ svy_rake <- function(data,
                      targets,
                      base_weight,
                      .by = NULL,
-                     maxit = 50L,
-                     epsilon = 1e-7) {
+                     maxit = 100L,
+                     epsilon = 1e-10) {
 
   check_data(data)
   check_required(targets, "targets")

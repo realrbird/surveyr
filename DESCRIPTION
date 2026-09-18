@@ -18,7 +18,6 @@ Depends:
     R (>= 4.1)
 Imports: 
     cli,
-    dplyr,
     rlang,
     survey,
     tibble,

@@ -65,16 +65,7 @@ svy_trim <- function(weights,
     return(trim_block(weights, pts, rescale))
   }
 
-  if (length(.by) != length(weights)) {
-    cli::cli_abort(
-      c("{.arg .by} must be the same length as {.arg weights}.",
-        "x" = "{.arg weights} has {length(weights)} element{?s}, {.arg .by} has {length(.by)}."),
-      class = "surveyr_error_value"
-    )
-  }
-  if (anyNA(.by)) {
-    cli::cli_abort("{.arg .by} contains missing values.", class = "surveyr_error_missing")
-  }
+  check_by_vector(.by, weights)
 
   out <- rep(NA_real_, length(weights))
   idx <- by_split(as.character(.by))

@@ -4,7 +4,7 @@
 \alias{svy_rake}
 \title{Rake survey weights to population targets}
 \usage{
-svy_rake(data, targets, base_weight, .by = NULL, maxit = 50L, epsilon = 1e-07)
+svy_rake(data, targets, base_weight, .by = NULL, maxit = 100L, epsilon = 1e-10)
 }
 \arguments{
 \item{data}{A data frame or tibble containing the target variables and the

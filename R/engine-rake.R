@@ -140,7 +140,7 @@ build_population <- function(data, targets, total, formula, call = rlang::caller
 #' @keywords internal
 #' @noRd
 rake_block <- function(data, targets, base_weight,
-                       maxit = 50L, epsilon = 1e-7,
+                       maxit = 100L, epsilon = 1e-10,
                        group_label = NULL,
                        call = rlang::caller_env()) {
 
