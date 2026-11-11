@@ -69,7 +69,21 @@ by_keys <- function(data, by_cols, call = rlang::caller_env()) {
   }
 
   parts <- lapply(by_cols, function(cl) as.character(data[[cl]]))
-  if (length(parts) == 1L) parts[[1]] else do.call(paste, c(parts, sep = .by_sep))
+  if (length(parts) == 1L) return(parts[[1]])
+
+  # With several columns the key is the values joined by "|". A value that
+  # already contains "|" could make two different groups share a key.
+  sep <- .by_sep
+  for (i in seq_along(by_cols)) {
+    if (any(grepl(sep, parts[[i]], fixed = TRUE))) {
+      cli::cli_abort(
+        c("Grouping column {.val {by_cols[i]}} has values containing {.val {sep}}.",
+          "i" = "With several {.arg .by} columns, group names are built by joining values with {.val {sep}}, so values may not contain it."),
+        class = "surveyr_error_by", call = call
+      )
+    }
+  }
+  do.call(paste, c(parts, sep = .by_sep))
 }
 
 #' Split row indices by group key, preserving first-appearance order of groups
@@ -83,7 +97,7 @@ by_split <- function(keys) {
 
 #' Match a grouped target list against the group keys present in the data
 #'
-#' Per Robert's design: when `.by` is used, targets must be supplied for every
+#' When `.by` is used, targets must be supplied for every
 #' group. There is no recycling of a single target list across groups -- if the
 #' groups share targets the caller repeats them explicitly, so that the call
 #' site always shows what each group was raked to.

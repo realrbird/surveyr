@@ -150,3 +150,38 @@ check_required <- function(x, arg, hint = NULL, call = rlang::caller_env()) {
   }
   invisible(x)
 }
+
+#' Validate raking solver controls
+#' @keywords internal
+#' @noRd
+check_solver <- function(maxit, epsilon, call = rlang::caller_env()) {
+  if (!is.numeric(maxit) || length(maxit) != 1L || is.na(maxit) || maxit < 1) {
+    cli::cli_abort("{.arg maxit} must be a single number of at least 1.",
+                   class = "surveyr_error_value", call = call)
+  }
+  if (!is.numeric(epsilon) || length(epsilon) != 1L || is.na(epsilon) || epsilon <= 0) {
+    cli::cli_abort("{.arg epsilon} must be a single positive number.",
+                   class = "surveyr_error_value", call = call)
+  }
+  invisible(TRUE)
+}
+
+#' Check that `vars` is a character vector of columns present in `data`
+#' @keywords internal
+#' @noRd
+check_columns <- function(data, vars, arg = rlang::caller_arg(vars),
+                          call = rlang::caller_env()) {
+  if (!is.character(vars) || length(vars) == 0 || anyNA(vars)) {
+    cli::cli_abort("{.arg {arg}} must be a character vector of column names.",
+                   class = "surveyr_error_type", call = call)
+  }
+  miss <- setdiff(vars, names(data))
+  if (length(miss) > 0) {
+    cli::cli_abort(
+      c("Column{?s} {.val {miss}} not found in {.arg data}.",
+        "i" = "Available columns: {.val {names(data)}}."),
+      class = "surveyr_error_missing_col", call = call
+    )
+  }
+  invisible(vars)
+}

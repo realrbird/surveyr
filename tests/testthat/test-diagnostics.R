@@ -204,3 +204,24 @@ test_that("svy_write_xlsx writes one sheet per component", {
   expect_true(file.exists(path))
   expect_gt(file.size(path), 0)
 })
+
+test_that("svy_comps rejects data levels with no target instead of re-basing", {
+  expect_error(
+    svy_comps(survey_df, list(region = c(Northeast = 50, South = 50))),
+    "no target", class = "surveyr_error_targets"
+  )
+})
+
+test_that("svy_comps requires factors", {
+  df <- survey_df
+  df$region <- as.character(df$region)
+  expect_error(svy_comps(df, target_list), "must be a factor",
+               class = "surveyr_error_targets")
+})
+
+test_that("svy_comps shows empty levels as 0%", {
+  df <- survey_df
+  df$sex_group <- factor(df$sex_group, levels = c("male", "female", "refused"))
+  cp <- svy_comps(df, list(sex_group = c(male = 49, female = 50, refused = 1)))
+  expect_equal(cp$unwt_pct[cp$level == "refused"], 0)
+})

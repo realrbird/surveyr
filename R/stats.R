@@ -122,6 +122,13 @@ svy_tiles <- function(weights, probs, .by = NULL) {
 
 #' Compare weighted and unweighted distributions against targets
 #'
+#' Every target variable must be a factor in `data`, every level that has
+#' cases must have a target, and every target level must be a level of the
+#' factor. Anything else is an error rather than a silently re-based
+#' percentage. Levels with no cases are allowed and show as 0%. Missing values
+#' are excluded from the percentages; use [svy_check()] to find them before
+#' raking.
+#'
 #' @param data A data frame or tibble.
 #' @param targets A target list, in any form [svy_rake()] accepts. With `.by`,
 #'   one target list per group.
@@ -142,7 +149,7 @@ svy_tiles <- function(weights, probs, .by = NULL) {
 svy_comps <- function(data, targets, weights = NULL, .by = NULL) {
 
   check_data(data)
-  check_required(targets, "targets")
+  check_required(if (missing(targets)) NULL else targets, "targets")
 
   if (!is.null(weights)) {
     check_weight_vector(weights)
@@ -157,8 +164,10 @@ svy_comps <- function(data, targets, weights = NULL, .by = NULL) {
 
   by_cols <- eval_by(data, rlang::enquo(.by))
 
+  call <- rlang::current_env()
+
   if (length(by_cols) == 0) {
-    out <- comps_block(data, as_targets(targets), weights, group = NA_character_)
+    out <- comps_block(data, as_targets(targets), weights, group = NA_character_, call = call)
     return(out)
   }
 
@@ -172,7 +181,7 @@ svy_comps <- function(data, targets, weights = NULL, .by = NULL) {
       data[r, , drop = FALSE],
       as_targets(targets[[g]]),
       if (is.null(weights)) NULL else weights[r],
-      group = g
+      group = g, call = call
     )
   })
   do.call(rbind, rows)
@@ -180,7 +189,41 @@ svy_comps <- function(data, targets, weights = NULL, .by = NULL) {
 
 #' @keywords internal
 #' @noRd
-comps_block <- function(data, targets, weights, group) {
+comps_block <- function(data, targets, weights, group,
+                        call = rlang::caller_env()) {
+
+  where <- if (is.na(group)) "" else sprintf(" in group '%s'", group)
+  problems <- character(0)
+  for (v in names(targets)) {
+    if (!v %in% names(data)) {
+      problems <- c(problems, sprintf("Target variable '%s' is not a column in the data.", v))
+      next
+    }
+    type_err <- factor_type_problem(data[[v]], v)
+    if (!is.null(type_err)) {
+      problems <- c(problems, type_err)
+      next
+    }
+    present <- unique(as.character(data[[v]][!is.na(data[[v]])]))
+    untargeted <- setdiff(present, targets[[v]]$level)
+    if (length(untargeted) > 0) {
+      problems <- c(problems, sprintf(
+        "Variable '%s': level(s) %s have cases but no target.", v, quote_vals(untargeted)))
+    }
+    unknown <- setdiff(targets[[v]]$level, levels(data[[v]]))
+    if (length(unknown) > 0) {
+      problems <- c(problems, sprintf(
+        "Variable '%s': target level(s) %s are not levels of the factor in the data.",
+        v, quote_vals(unknown)))
+    }
+  }
+  if (length(problems) > 0) {
+    cli::cli_abort(
+      c(paste0("Cannot compare against targets{where}."),
+        stats::setNames(problems, rep("x", length(problems)))),
+      class = "surveyr_error_targets", call = call
+    )
+  }
 
   rows <- lapply(names(targets), function(v) {
 

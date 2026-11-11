@@ -34,7 +34,7 @@ as_target_one <- function(x, var, call = rlang::caller_env()) {
     if (any(names(x) == "" | is.na(names(x)))) {
       cli::cli_abort(
         "Target {.val {var}} is a numeric vector but some elements are unnamed.",
-        call = call
+        class = "surveyr_error_targets", call = call
       )
     }
     out <- tibble::tibble(level = names(x), prop = as.numeric(unname(x)))
@@ -46,7 +46,7 @@ as_target_one <- function(x, var, call = rlang::caller_env()) {
     cli::cli_abort(
       c("Target {.val {var}} must be a data frame or a named numeric vector.",
         "x" = "Got {.cls {class(x)[1]}}."),
-      call = call
+      class = "surveyr_error_targets", call = call
     )
   }
 
@@ -65,7 +65,7 @@ as_target_one <- function(x, var, call = rlang::caller_env()) {
       cli::cli_abort(
         c("Target {.val {var}} has no column identifying the levels.",
           "i" = "Expected a column named {.val {var}} or {.val level}."),
-        call = call
+        class = "surveyr_error_targets", call = call
       )
     }
     cand[1]
@@ -77,7 +77,7 @@ as_target_one <- function(x, var, call = rlang::caller_env()) {
     cli::cli_abort(
       c("Target {.val {var}} has no column giving the population distribution.",
         "i" = "Expected one of: {.val {.target_value_cols}}."),
-      call = call
+      class = "surveyr_error_targets", call = call
     )
   }
   value_col <- value_col[1]
@@ -86,13 +86,6 @@ as_target_one <- function(x, var, call = rlang::caller_env()) {
     level = as.character(x[[level_col]]),
     prop  = as.numeric(x[[value_col]])
   )
-
-  # Preserve factor level ordering from the target when present, so that
-  # diagnostics come out in the order the user defined rather than
-  # alphabetically.
-  if (is.factor(x[[level_col]])) {
-    attr(out, "level_order") <- levels(x[[level_col]])
-  }
 
   finalise_target(out, var, call)
 }
@@ -108,13 +101,16 @@ finalise_target <- function(out, var, call = rlang::caller_env()) {
   if (anyNA(out$prop)) {
     cli::cli_abort(
       "Target {.val {var}} contains missing values in its population column.",
-      call = call
+      class = "surveyr_error_targets", call = call
     )
   }
-  if (any(out$prop < 0)) {
+  if (any(out$prop <= 0)) {
+    bad <- out$level[out$prop <= 0]
     cli::cli_abort(
-      "Target {.val {var}} contains negative population values.",
-      call = call
+      c("Target {.val {var}} has values of zero or less.",
+        "x" = "Level{?s}: {.val {bad}}.",
+        "i" = "Every target level must have a positive population value."),
+      class = "surveyr_error_targets", call = call
     )
   }
   if (anyDuplicated(out$level)) {
@@ -122,17 +118,11 @@ finalise_target <- function(out, var, call = rlang::caller_env()) {
     cli::cli_abort(
       c("Target {.val {var}} has duplicated levels.",
         "x" = "Duplicated: {.val {dup}}."),
-      call = call
+      class = "surveyr_error_targets", call = call
     )
   }
 
   total <- sum(out$prop)
-  if (total <= 0) {
-    cli::cli_abort(
-      "Target {.val {var}} sums to {total}; it must sum to a positive value.",
-      call = call
-    )
-  }
 
   # Normalise to proportions. This accepts percentages summing to 100,
   # proportions summing to 1, and raw population counts summing to anything,
@@ -154,18 +144,18 @@ as_targets <- function(targets, call = rlang::caller_env()) {
     cli::cli_abort(
       c("{.arg targets} must be a named list.",
         "x" = "Got {.cls {class(targets)[1]}}."),
-      call = call
+      class = "surveyr_error_targets", call = call
     )
   }
   if (length(targets) == 0) {
-    cli::cli_abort("{.arg targets} is empty.", call = call)
+    cli::cli_abort("{.arg targets} is empty.", class = "surveyr_error_targets", call = call)
   }
   nms <- names(targets)
   if (is.null(nms) || any(nms == "" | is.na(nms))) {
     cli::cli_abort(
       c("{.arg targets} must be a named list.",
         "i" = "Each name must match a column in the data."),
-      call = call
+      class = "surveyr_error_targets", call = call
     )
   }
   if (anyDuplicated(nms)) {
@@ -173,7 +163,7 @@ as_targets <- function(targets, call = rlang::caller_env()) {
     cli::cli_abort(
       c("{.arg targets} has duplicated names.",
         "x" = "Duplicated: {.val {dup}}."),
-      call = call
+      class = "surveyr_error_targets", call = call
     )
   }
 

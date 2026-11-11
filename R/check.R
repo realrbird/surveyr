@@ -7,7 +7,8 @@
 #' @param data A data frame or tibble.
 #' @param targets A target list, in any of the forms [svy_rake()] accepts. When
 #'   `.by` is supplied, one target list per group.
-#' @param base_weight Optional name of the base weight column to check as well.
+#' @param base_weight The name of the base weight column that will be passed to
+#'   [svy_rake()]. Required, with no default, so the check mirrors the rake.
 #' @param .by Optional grouping columns, using tidyselect, matching what will be
 #'   passed to [svy_rake()].
 #' @param min_cell Cell count below which a level is reported as thin.
@@ -22,22 +23,26 @@
 #' data(survey_df)
 #' data(target_list)
 #'
-#' svy_check(survey_df, target_list)
+#' survey_df$BASE_WT <- 1
+#' svy_check(survey_df, target_list, base_weight = "BASE_WT")
 #'
 #' # A mismatch is reported rather than thrown
 #' bad <- survey_df
 #' levels(bad$region)[1] <- "NE"
-#' svy_check(bad, target_list)
+#' svy_check(bad, target_list, base_weight = "BASE_WT")
 #'
 #' @export
 svy_check <- function(data,
                       targets,
-                      base_weight = NULL,
+                      base_weight,
                       .by = NULL,
                       min_cell = 10L) {
 
   check_data(data)
-  check_required(targets, "targets")
+  check_required(if (missing(targets)) NULL else targets, "targets")
+  if (missing(base_weight) || is.null(base_weight)) {
+    check_base_weight(data, NULL)
+  }
 
   problems <- list()
   add <- function(group, severity, message) {
@@ -46,12 +51,10 @@ svy_check <- function(data,
   }
 
   # --- base weight -------------------------------------------------------
-  if (!is.null(base_weight)) {
-    res <- tryCatch({
-      check_base_weight(data, base_weight); NULL
-    }, error = function(e) conditionMessage(e))
-    if (!is.null(res)) add(NA_character_, "error", res)
-  }
+  res <- tryCatch({
+    check_base_weight(data, base_weight); NULL
+  }, error = function(e) conditionMessage(e))
+  if (!is.null(res)) add(NA_character_, "error", res)
 
   by_cols <- eval_by(data, rlang::enquo(.by))
 
@@ -90,7 +93,8 @@ svy_check <- function(data,
       add(g, "error", conditionMessage(tg))
       next
     }
-    d <- diagnose_rakeability(data[idx[[g]], , drop = FALSE], tg, min_cell = min_cell)
+    d <- diagnose_rakeability(data[idx[[g]], , drop = FALSE], tg,
+                              min_cell = min_cell, grouped = TRUE)
     for (m in d$errors)   add(g, "error", m)
     for (m in d$warnings) add(g, "warning", m)
   }

@@ -1,11 +1,12 @@
 #' The raking engine
 #'
-#' A thin, single-purpose wrapper over [survey::calibrate()] with
-#' `calfun = "raking"`. This replaces the previous dependency on
-#' `pewmethods::rake_survey()`, which wrapped the same call.
+#' A thin, single-purpose wrapper over [survey::rake()], which performs
+#' iterative proportional fitting (raking) by post-stratifying to each margin
+#' in turn until the weights stop changing.
 #'
 #' Everything here operates on one ungrouped block of data. Group handling
-#' lives in [svy_rake()], which calls this once per group.
+#' lives in [svy_rake()] and friends, which call this once per group through
+#' `rake_by()`.
 #'
 #' @name engine-rake
 #' @keywords internal
@@ -13,17 +14,32 @@ NULL
 
 #' Validate that data can actually be raked to a set of targets
 #'
-#' Returns a character vector of problems. Empty means the data is rakeable.
-#' This is shared by the engine (which aborts on any problem) and by
-#' [svy_check()] (which reports them).
+#' Returns the problems found. Empty `errors` means the data is rakeable. This
+#' is shared by the engine (which aborts on any error) and by [svy_check()]
+#' (which reports them).
+#'
+#' The rules:
+#' * every target variable is a column in the data, and is a factor;
+#' * it has no missing values;
+#' * every level of the factor has at least one case;
+#' * every level of the factor has a target, and every target level is a level
+#'   of the factor;
+#' * levels with fewer than `min_cell` cases are a warning, not an error.
+#'
+#' Target values of zero never reach this point: [as_targets()] rejects them.
 #'
 #' @param data A data frame.
 #' @param targets A canonical target list, from `as_targets()`.
 #' @param min_cell Cell count below which a level is flagged as thin.
+#' @param grouped Logical. When `TRUE`, `data` is one group of a grouped rake.
+#'   A factor level that has no cases in this group *and* no target in this
+#'   group's targets is then ignored, because it belongs to other groups (for
+#'   example, counties of other states). A level with a target but no cases is
+#'   still an error.
 #' @return A list with `errors` and `warnings`, both character vectors.
 #' @keywords internal
 #' @noRd
-diagnose_rakeability <- function(data, targets, min_cell = 10L) {
+diagnose_rakeability <- function(data, targets, min_cell = 10L, grouped = FALSE) {
 
   errors <- character(0)
   warnings <- character(0)
@@ -38,39 +54,56 @@ diagnose_rakeability <- function(data, targets, min_cell = 10L) {
 
     col <- data[[v]]
 
+    type_err <- factor_type_problem(col, v)
+    if (!is.null(type_err)) {
+      errors <- c(errors, type_err)
+      next
+    }
+
     if (anyNA(col)) {
       errors <- c(errors, sprintf(
         "Variable '%s' contains %d missing value(s). Raking requires complete data on target variables.",
         v, sum(is.na(col))))
     }
 
-    data_levels <- if (is.factor(col)) levels(col) else sort(unique(as.character(col)))
-    data_levels <- data_levels[!is.na(data_levels)]
     tgt_levels <- targets[[v]]$level
+    counts <- table(factor(col, levels = levels(col)))
+    data_levels <- names(counts)
 
-    # Levels the targets describe but the data never shows. Raking cannot
-    # move mass into an empty cell, so this is fatal.
-    absent <- setdiff(tgt_levels, unique(as.character(col[!is.na(col)])))
-    if (length(absent) > 0) {
-      positive <- targets[[v]]$prop[match(absent, tgt_levels)] > 0
-      if (any(positive)) {
-        errors <- c(errors, sprintf(
-          "Variable '%s': target level(s) %s have a positive target but no cases in the data.",
-          v, paste0("'", absent[positive], "'", collapse = ", ")))
-      }
+    # In a grouped rake, levels that are absent from this group and not
+    # targeted for this group belong to other groups: leave them alone.
+    if (grouped) {
+      foreign <- data_levels[counts == 0 & !data_levels %in% tgt_levels]
+      data_levels <- setdiff(data_levels, foreign)
+      counts <- counts[data_levels]
     }
 
-    # Levels present in the data that the targets say nothing about.
-    unspecified <- setdiff(data_levels, tgt_levels)
-    if (length(unspecified) > 0) {
+    # Levels with no cases. Raking cannot move weight into an empty cell.
+    empty <- data_levels[counts == 0]
+    if (length(empty) > 0) {
       errors <- c(errors, sprintf(
-        "Variable '%s': level(s) %s appear in the data but have no target.",
-        v, paste0("'", unspecified, "'", collapse = ", ")))
+        "Variable '%s': level(s) %s have 0 cases in the data.",
+        v, quote_vals(empty)))
+    }
+
+    # Levels the data has that the targets say nothing about.
+    untargeted <- setdiff(data_levels, tgt_levels)
+    if (length(untargeted) > 0) {
+      errors <- c(errors, sprintf(
+        "Variable '%s': level(s) %s have no target.",
+        v, quote_vals(untargeted)))
+    }
+
+    # Target levels that are not levels of the factor at all.
+    unknown <- setdiff(tgt_levels, data_levels)
+    if (length(unknown) > 0) {
+      errors <- c(errors, sprintf(
+        "Variable '%s': target level(s) %s are not levels of the factor in the data.",
+        v, quote_vals(unknown)))
     }
 
     # Thin cells: raking will run but the weights will be unstable.
-    counts <- table(as.character(col))
-    thin <- names(counts)[counts < min_cell & names(counts) %in% tgt_levels]
+    thin <- data_levels[counts > 0 & counts < min_cell]
     if (length(thin) > 0) {
       warnings <- c(warnings, sprintf(
         "Variable '%s': level(s) %s have fewer than %d cases. Weights may be unstable.",
@@ -81,74 +114,49 @@ diagnose_rakeability <- function(data, targets, min_cell = 10L) {
   list(errors = errors, warnings = warnings)
 }
 
-#' Build the population totals vector survey::calibrate() expects
-#'
-#' `calibrate()` wants a named numeric vector matching the columns of
-#' `model.matrix(formula, data)`: an intercept holding the population total,
-#' then one entry per non-reference level of each factor. We construct those
-#' names ourselves and then verify them against `model.matrix()` so that a
-#' naming mismatch fails loudly here rather than producing silently wrong
-#' weights.
-#'
+#' Describe why a column is not an acceptable factor, or NULL if it is
 #' @keywords internal
 #' @noRd
-build_population <- function(data, targets, total, formula, call = rlang::caller_env()) {
-
-  pop <- c("(Intercept)" = total)
-
-  for (v in names(targets)) {
-    lv <- levels(data[[v]])
-    tg <- targets[[v]]
-    props <- tg$prop[match(lv, tg$level)]
-
-    if (anyNA(props)) {
-      cli::cli_abort(
-        c("Could not match all levels of {.val {v}} to its targets.",
-          "x" = "Unmatched level{?s}: {.val {lv[is.na(props)]}}."),
-        class = "surveyr_error_targets", call = call
-      )
-    }
-
-    # Drop the reference (first) level: it is absorbed by the intercept.
-    if (length(lv) > 1L) {
-      pop <- c(pop, stats::setNames(props[-1] * total, paste0(v, lv[-1])))
-    }
+factor_type_problem <- function(col, v) {
+  if (inherits(col, "haven_labelled")) {
+    return(sprintf(
+      "Variable '%s' is a labelled vector, not a factor. Convert it first, e.g. with haven::as_factor().", v))
   }
-
-  expected <- colnames(stats::model.matrix(formula, data = data))
-  if (!setequal(expected, names(pop))) {
-    cli::cli_abort(
-      c("Internal error constructing population totals for calibration.",
-        "x" = "Expected term{?s}: {.val {setdiff(expected, names(pop))}}.",
-        "x" = "Unexpected term{?s}: {.val {setdiff(names(pop), expected)}}.",
-        "i" = "Please report this at {.url https://github.com/realrbird/surveyr/issues}."),
-      class = "surveyr_error_internal", call = call
-    )
+  if (!is.factor(col)) {
+    return(sprintf(
+      "Variable '%s' must be a factor, not %s. Convert it first, e.g. with factor().",
+      v, class(col)[1]))
   }
-
-  pop[expected]
+  NULL
 }
+
+#' @keywords internal
+#' @noRd
+quote_vals <- function(x) paste0("'", x, "'", collapse = ", ")
 
 #' Rake one ungrouped block of data
 #'
 #' @param data A data frame.
 #' @param targets A canonical target list.
-#' @param base_weight Name of the base weight column in `data`.
-#' @param maxit,epsilon Solver controls passed to [survey::calibrate()].
+#' @param bw Numeric vector of base weights, one per row of `data`.
+#' @param maxit,epsilon Solver controls passed to [survey::rake()]. An
+#'   `epsilon` below 1 is a proportion of the total weight.
+#' @param grouped Passed to `diagnose_rakeability()`.
 #' @param group_label Optional label used to make errors name the failing group.
 #' @return A numeric vector of weights, normalised to sum to `nrow(data)`.
 #' @keywords internal
 #' @noRd
-rake_block <- function(data, targets, base_weight,
-                       maxit = 100L, epsilon = 1e-10,
+rake_block <- function(data, targets, bw,
+                       maxit, epsilon,
+                       grouped = FALSE,
                        group_label = NULL,
                        call = rlang::caller_env()) {
 
   where <- if (is.null(group_label)) "" else sprintf(" in group '%s'", group_label)
 
   # Fail before handing anything to survey, so the message names the actual
-  # problem rather than a singular-matrix error from deep inside calibrate().
-  diag <- diagnose_rakeability(data, targets)
+  # problem rather than an error from deep inside postStratify().
+  diag <- diagnose_rakeability(data, targets, grouped = grouped)
   if (length(diag$errors) > 0) {
     cli::cli_abort(
       c(paste0("Cannot rake{where}."),
@@ -157,58 +165,117 @@ rake_block <- function(data, targets, base_weight,
     )
   }
 
-  # Drop unused factor levels so model.matrix and the population vector agree.
-  for (v in names(targets)) {
-    col <- data[[v]]
-    if (!is.factor(col)) col <- factor(col)
-    data[[v]] <- factor(as.character(col), levels = targets[[v]]$level)
-  }
-
-  n  <- nrow(data)
-  bw <- data[[base_weight]]
+  n <- nrow(data)
   total <- sum(bw)
+  vars <- names(targets)
 
-  df <- as.data.frame(data)
+  # Only the target variables go to survey, re-levelled to exactly the target
+  # levels (in grouped mode this drops other groups' empty levels). They are
+  # renamed to safe internal names because survey::rake() rebuilds formulas
+  # from variable names and cannot handle non-syntactic ones.
+  safe <- paste0(".surveyr_v", seq_along(vars))
+  df <- data.frame(row.names = seq_len(n))
+  for (i in seq_along(vars)) {
+    v <- vars[i]
+    df[[safe[i]]] <- factor(as.character(data[[v]]), levels = targets[[v]]$level)
+  }
   df[[".surveyr_bw"]] <- bw
 
-  fml <- stats::as.formula(paste("~", paste(names(targets), collapse = " + ")))
-  pop <- build_population(df, targets, total = total, formula = fml, call = call)
+  sample_margins <- lapply(safe, function(s) {
+    stats::as.formula(paste0("~", s), env = globalenv())
+  })
+  population_margins <- lapply(seq_along(vars), function(i) {
+    tg <- targets[[vars[i]]]
+    pm <- data.frame(factor(tg$level, levels = tg$level), tg$prop * total)
+    names(pm) <- c(safe[i], "Freq")
+    pm
+  })
 
   des <- survey::svydesign(ids = ~1, weights = ~.surveyr_bw, data = df)
 
-  cal <- withCallingHandlers(
+  converged <- TRUE
+  raked <- withCallingHandlers(
     tryCatch(
-      survey::calibrate(
-        des, formula = fml, population = pop,
-        calfun = "raking", maxit = maxit, epsilon = epsilon
+      survey::rake(
+        des,
+        sample.margins = sample_margins,
+        population.margins = population_margins,
+        control = list(maxit = maxit, epsilon = epsilon, verbose = FALSE)
       ),
       error = function(e) {
         cli::cli_abort(
-          c(paste0("Raking failed to converge{where}."),
-            "x" = conditionMessage(e),
-            "i" = "Collapsing sparse target categories or raising {.arg maxit} often resolves this."),
-          class = "surveyr_error_converge", call = call
+          c(paste0("Raking failed{where}."), "x" = conditionMessage(e)),
+          class = "surveyr_error_rake", call = call
         )
       }
     ),
     warning = function(w) {
-      # survey warns on non-convergence rather than erroring; promote it so
-      # the caller cannot miss it, but keep going.
-      if (grepl("did not converge|failed to converge", conditionMessage(w), ignore.case = TRUE)) {
-        cli::cli_warn(
-          c(paste0("Calibration did not fully converge{where}."),
-            "i" = "Weights are returned but may not hit every target. Try raising {.arg maxit}."),
-          class = "surveyr_warning_converge"
-        )
+      if (grepl("did not converge", conditionMessage(w), fixed = TRUE)) {
+        converged <<- FALSE
         invokeRestart("muffleWarning")
       }
     }
   )
 
-  w <- as.numeric(stats::weights(cal))
+  if (!converged) {
+    cli::cli_abort(
+      c(paste0("Raking did not converge{where} after {maxit} iteration{?s}."),
+        "i" = "Raise {.arg maxit}, or collapse sparse target categories."),
+      class = "surveyr_error_converge", call = call
+    )
+  }
+
+  w <- as.numeric(stats::weights(raked))
 
   # Normalise so the weights sum to the number of cases. With .by this happens
   # within each group, so group weights sum to that group's n and the whole
   # vector sums to nrow(data). Use svy_project() to move to population scale.
   w * (n / sum(w))
+}
+
+#' Run a block-level weighting function over the groups of a dataset
+#'
+#' Shared by [svy_rake()], [svy_rake_trim()] and [svy_rake_optimize()]. Handles
+#' both the ungrouped case and the `.by` case, checks the shape of `targets`
+#' against the grouping, and writes each group's weights back to its original
+#' rows.
+#'
+#' @param data A data frame.
+#' @param targets A target list, or one per group.
+#' @param by_cols Character vector of grouping columns, possibly empty.
+#' @param fun A function `(data, targets, bw, grouped, group_label)` returning
+#'   a weight vector for that block.
+#' @param bw The full base weight vector.
+#' @keywords internal
+#' @noRd
+rake_by <- function(data, targets, by_cols, bw, fun, call = rlang::caller_env()) {
+
+  if (length(by_cols) == 0) {
+    if (is_grouped_targets(targets)) {
+      cli::cli_abort(
+        c("{.arg targets} looks like one target list per group, but {.arg .by} was not supplied.",
+          "i" = "Pass {.arg .by} to rake by group, or supply a single target list."),
+        class = "surveyr_error_targets", call = call
+      )
+    }
+    return(fun(data, as_targets(targets, call = call), bw,
+               grouped = FALSE, group_label = NULL))
+  }
+
+  keys <- by_keys(data, by_cols, call = call)
+  check_grouped_targets(targets, keys, by_cols, call = call)
+  idx <- by_split(keys)
+
+  out <- rep(NA_real_, nrow(data))
+  for (g in names(idx)) {
+    rows <- idx[[g]]
+    out[rows] <- fun(
+      data[rows, , drop = FALSE],
+      as_targets(targets[[g]], call = call),
+      bw[rows],
+      grouped = TRUE,
+      group_label = g
+    )
+  }
+  out
 }
