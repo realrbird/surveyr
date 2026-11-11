@@ -14,12 +14,19 @@ pak::pkg_install("realrbird/surveyr")
 ```
 
 The version from before the 0.1.0 rewrite is kept under a tag, and can be
-installed alongside the new one in its own library folder:
+installed alongside the new one in its own library folder. It depends on
+pewmethods, which is not on CRAN, so install that from GitHub at the same time:
 
 ```r
 dir.create("~/lib-surveyr-old", showWarnings = FALSE)
-pak::pkg_install("realrbird/surveyr@v0.0.0.9000-legacy", lib = "~/lib-surveyr-old")
-library(surveyr, lib.loc = "~/lib-surveyr-old")
+pak::pkg_install(
+  c("pewresearch/pewmethods", "realrbird/surveyr@v0.0.0.9000-legacy"),
+  lib = "~/lib-surveyr-old"
+)
+
+# in a fresh R session, before loading anything else:
+.libPaths(c("~/lib-surveyr-old", .libPaths()))
+library(surveyr)
 ```
 
 See `NEWS.md` for what changed between the two.

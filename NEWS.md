@@ -5,8 +5,12 @@ A rewrite. Most functions changed their arguments, so code written for
 `v0.0.0.9000-legacy` tag:
 
 ```r
-pak::pkg_install("realrbird/surveyr@v0.0.0.9000-legacy", lib = "~/lib-surveyr-old")
-library(surveyr, lib.loc = "~/lib-surveyr-old")
+pak::pkg_install(
+  c("pewresearch/pewmethods", "realrbird/surveyr@v0.0.0.9000-legacy"),
+  lib = "~/lib-surveyr-old"
+)
+.libPaths(c("~/lib-surveyr-old", .libPaths()))   # in a fresh R session
+library(surveyr)
 ```
 
 ## Migration
