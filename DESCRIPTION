@@ -4,14 +4,15 @@ Version: 0.1.0.9000
 Authors@R: 
     person("Robert", "Bird", , "rbird3@gmail.com", role = c("aut", "cre"))
 Description: Tools for producing and evaluating survey weights. Provides
-    raking (calibration) to population margins with optional group-wise
-    fitting, weight trimming, imputation, and a set of weight diagnostics
-    covering design effect, effective sample size and target alignment.
-    Calibration is performed with the 'survey' package.
+    raking to population margins with optional group-wise fitting, combined
+    rake-and-trim and constraint-driven trimming, target preparation,
+    imputation, and weight diagnostics covering design effect, effective
+    sample size and target alignment. Raking is performed with the 'survey'
+    package.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.1
+RoxygenNote: 7.3.3
 URL: https://github.com/realrbird/surveyr
 BugReports: https://github.com/realrbird/surveyr/issues
 Depends: 
@@ -23,7 +24,9 @@ Imports:
     tibble,
     tidyselect
 Suggests: 
+    haven,
     mice,
+    ranger,
     testthat (>= 3.0.0),
     writexl
 Config/testthat/edition: 3

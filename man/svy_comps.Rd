@@ -23,7 +23,12 @@ A tibble with columns \code{group}, \code{variable}, \code{level},
 \code{wt_pct} and \code{target_wt_diff}.
 }
 \description{
-Compare weighted and unweighted distributions against targets
+Every target variable must be a factor in \code{data}, every level that has
+cases must have a target, and every target level must be a level of the
+factor. Anything else is an error rather than a silently re-based
+percentage. Levels with no cases are allowed and show as 0\%. Missing values
+are excluded from the percentages; use \code{\link[=svy_check]{svy_check()}} to find them before
+raking.
 }
 \examples{
 data(survey_df)

@@ -4,7 +4,7 @@
 \alias{svy_check}
 \title{Check that data can be raked to a set of targets}
 \usage{
-svy_check(data, targets, base_weight = NULL, .by = NULL, min_cell = 10L)
+svy_check(data, targets, base_weight, .by = NULL, min_cell = 10L)
 }
 \arguments{
 \item{data}{A data frame or tibble.}
@@ -12,7 +12,8 @@ svy_check(data, targets, base_weight = NULL, .by = NULL, min_cell = 10L)
 \item{targets}{A target list, in any of the forms \code{\link[=svy_rake]{svy_rake()}} accepts. When
 \code{.by} is supplied, one target list per group.}
 
-\item{base_weight}{Optional name of the base weight column to check as well.}
+\item{base_weight}{The name of the base weight column that will be passed to
+\code{\link[=svy_rake]{svy_rake()}}. Required, with no default, so the check mirrors the rake.}
 
 \item{.by}{Optional grouping columns, using tidyselect, matching what will be
 passed to \code{\link[=svy_rake]{svy_rake()}}.}
@@ -35,11 +36,12 @@ missing values and thin cells while they are still cheap to fix.
 data(survey_df)
 data(target_list)
 
-svy_check(survey_df, target_list)
+survey_df$BASE_WT <- 1
+svy_check(survey_df, target_list, base_weight = "BASE_WT")
 
 # A mismatch is reported rather than thrown
 bad <- survey_df
 levels(bad$region)[1] <- "NE"
-svy_check(bad, target_list)
+svy_check(bad, target_list, base_weight = "BASE_WT")
 
 }

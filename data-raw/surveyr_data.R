@@ -26,7 +26,7 @@ survey_df <- tibble(
   # Sample region (approx 18:22:38:22)
   region = factor(sample(region_categories, size = N_sample, replace = TRUE, prob = c(0.18, 0.22, 0.38, 0.22)),
                   levels = region_categories),
-  # Generate a dummy base weight (total population size is 1000)
+  # Generate a dummy base weight (weights sum to about 100,000)
   WEIGHT = round((100000 / N_sample) + rnorm(N_sample, mean = 0, sd = 5), 2)
 )
 

@@ -1,76 +1,114 @@
-
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-## Overview
+# surveyr
 
-`surveyr` provides a robust, streamlined toolkit for survey methodology,
-data processing pipelines, and statistical programming in R. It is
-designed to simplify the complex workflows associated with survey
-weighting, raking, and diagnostics, making it easier to prepare
-representative sample data for analysis.
+`surveyr` is a toolkit for producing and checking survey weights: raking to
+population targets (optionally by group), trimming, preparing targets, imputing,
+and diagnosing the result. Raking is done with `survey::rake()`.
 
 ## Installation
 
-You can install the development version of `surveyr` from
-[GitHub](https://github.com/realrbird/surveyr) using `pak`:
-
-``` r
+```r
 # install.packages("pak")
 pak::pkg_install("realrbird/surveyr")
 ```
 
-## Usage
+The version from before the 0.1.0 rewrite is kept under a tag, and can be
+installed alongside the new one in its own library folder:
 
-### Survey Raking and Trimming
+```r
+dir.create("~/lib-surveyr-old", showWarnings = FALSE)
+pak::pkg_install("realrbird/surveyr@v0.0.0.9000-legacy", lib = "~/lib-surveyr-old")
+library(surveyr, lib.loc = "~/lib-surveyr-old")
+```
 
-`surveyr` provides robust functions for weight generation and extreme
-weight management:
+See `NEWS.md` for what changed between the two.
 
-- **`svy_rake()`**: Standard raking procedure with added features, like
-  printing the resulting diagnostics to make trimming easier.
-- **`svy_rake_optimize()`**: Optimized raking that allows the user to
-  set a maximum design effect and/or weight ratio.
-- **`svy_trim()`**: Trimming (Winsorization) of output weights to reduce
-  the influence of extreme values.
-- **`svy_trim_vector()`**: Applies strict mathematical caps on a
-  standalone vector without forcing weight rescaling.
+## Ground rules
 
-### Survey Weight Diagnostics
+* **No hidden defaults for real choices.** `base_weight`, trim caps, `rescale`,
+  `conf_level`, `p`, `probs`, `population`, and the imputation `method` and
+  `seed` must always be given.
+* **`base_weight` is a column name.** For an unweighted sample, add a column of
+  1s first: `df$BASE_WT <- 1`.
+* **Raking variables are factors.** Every level must have cases and a positive
+  target. `svy_check()` reports any problem before you rake.
+* **Weights in, weights out.** Raking and trimming return a plain numeric vector
+  in row order, ready to assign to a column.
+* **Errors, not silent fallbacks.** Non-convergence, empty cells, zero targets
+  and mismatched levels all stop with a clear message.
 
-Evaluating the quality and impact of survey weights is built directly
-into the toolkit:
+## Workflow
 
-- **`svy_stats()`**: Produces a tibble of various weight statistics,
-  such as design effect (DEFF), effective sample size (ESS), and margin
-  of error (MOE).
-- **`svy_comps()`**: Creates a nicely formatted table comparing weighted
-  and unweighted frequencies against demographic targets.
-- **`svy_diagnostics()`**: Full, comprehensive diagnostics for a single
-  survey weight.
-- **`svy_compare()`**: Compares the diagnostics of multiple weight
-  variables within the same dataset to one another.
-- **`svy_contrast()`**: Compares the diagnostics of multiple weight
-  variables across different datasets to one another.
+```r
+library(surveyr)
+library(dplyr)
 
-### Helper Functions
+df <- survey_df |> mutate(BASE_WT = 1)
 
-`surveyr` provides various utilities to make working with, cleaning, and
-preparing survey data simpler:
+# 1. Check
+svy_check(df, target_list, base_weight = "BASE_WT")
 
-- **`svy_normalize()`**: Normalizes weights so they sum perfectly to the
-  unweighted number of cases in the data.
-- **`svy_projection()`**: Projects weights to match actual population
-  counts.
-- **`svy_impute()`**: Imputation with added features, such as creating
-  new variables instead of overwriting existing ones and allowing the
-  user to specify custom names.
-- **`svy_check()`**: Runs structural checks to ensure everything is
-  properly set up before the weighting algorithm runs.
-- **`svy_create_joint_var()`**: Combines multiple factor variables into
-  a single joint factor variable for complex raking targets.
+# 2. Rake, or rake and trim together
+df <- df |>
+  mutate(
+    RAKE_WT = svy_rake(df, target_list, base_weight = "BASE_WT"),
+    TRIM_WT = svy_rake_trim(df, target_list, base_weight = "BASE_WT",
+                            min_weight = 0.3, max_weight = 3)
+  )
 
-## Getting Help
+# 3. Diagnose and compare
+svy_compare(df, target_list,
+            weights = list(raked = df$RAKE_WT, trimmed = df$TRIM_WT),
+            conf_level = 0.95, p = 0.5, probs = c(0, 0.01, 0.5, 0.99, 1))
+```
 
-If you encounter a clear bug, please file an issue with a minimal
-reproducible example on
+Raking by group, with each group projected to its own population:
+
+```r
+pops <- c(CA = 39e6, TX = 30e6)
+
+df <- df |>
+  mutate(
+    RAKE_WT  = svy_rake(df, targets_by_state, base_weight = "BASE_WT", .by = state),
+    FINAL_WT = svy_project(RAKE_WT, pops, .by = state)
+  )
+```
+
+## Functions
+
+**Weighting**
+
+* `svy_rake()`: rake to population targets, optionally by group.
+* `svy_rake_trim()`: rake and trim repeatedly until the targets and the caps
+  both hold.
+* `svy_rake_optimize()`: the least trimming that meets a maximum design effect
+  and/or weight ratio.
+* `svy_trim()`, `svy_trim_points()`: trim a weight vector, or report the caps
+  that would apply.
+* `svy_normalize()`, `svy_project()`: rescale to sample size or to population
+  totals.
+
+**Preparing data and targets**
+
+* `svy_check()`: report every problem that would stop raking.
+* `svy_count()`, `svy_counts()`: counts and percentages, usable as targets.
+* `svy_collapse()`: merge levels in the data and the targets together.
+* `svy_reproportion_targets()`: give missing values their own level and target.
+* `svy_create_joint_var()`: combine factors for interlocking targets.
+* `svy_impute()`: impute with mice into new columns, leaving originals intact.
+* `svy_mode()`, `svy_unique()`: small vector helpers.
+
+**Diagnostics**
+
+* `svy_stats()`: design effect, effective sample size, margin of error.
+* `svy_tiles()`: weight quantiles.
+* `svy_comps()`: weighted and unweighted distributions against targets.
+* `svy_diagnostics()`, `svy_compare()`: all of the above for one or several
+  weights.
+* `svy_flatten()`, `svy_write_xlsx()`: stack diagnostics, or write them to Excel.
+
+## Getting help
+
+Please file bugs with a minimal reproducible example on
 [GitHub](https://github.com/realrbird/surveyr/issues).

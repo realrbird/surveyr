@@ -26,7 +26,7 @@ NULL
 #'   of the factor;
 #' * levels with fewer than `min_cell` cases are a warning, not an error.
 #'
-#' Target values of zero never reach this point: [as_targets()] rejects them.
+#' Target values of zero never reach this point: `as_targets()` rejects them.
 #'
 #' @param data A data frame.
 #' @param targets A canonical target list, from `as_targets()`.

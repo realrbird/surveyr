@@ -4,10 +4,38 @@
 \name{surveyr-package}
 \alias{surveyr}
 \alias{surveyr-package}
-\title{surveyr: A Toolkit for Survey Weighting, Raking and Diagnostics}
+\title{surveyr: survey weighting, raking and diagnostics}
 \description{
-Tools for producing and evaluating survey weights. Provides raking (calibration) to population margins with optional group-wise fitting, weight trimming, imputation, and a set of weight diagnostics covering design effect, effective sample size and target alignment. Calibration is performed with the 'survey' package.
+Tools for producing and evaluating survey weights. Provides raking to population margins with optional group-wise fitting, combined rake-and-trim and constraint-driven trimming, target preparation, imputation, and weight diagnostics covering design effect, effective sample size and target alignment. Raking is performed with the 'survey' package.
 }
+\section{Conventions}{
+
+\itemize{
+\item \strong{Required choices have no defaults.} Arguments that change what the
+weights mean (\code{base_weight}, the trim rules, \code{rescale}, \code{conf_level}, \code{p},
+\code{probs}, \code{population}, the imputation \code{method} and \code{seed}) must always be
+supplied, so that every call shows the choices behind it.
+\item \strong{Base weights are columns.} \code{base_weight} is the name of a numeric column
+with no missing, zero or negative values. For an unweighted sample, add a
+column of 1s first.
+\item \strong{Raking variables are factors.} Every target variable must be a factor
+whose levels each have cases and a positive target.
+\item \strong{Weights in, weights out.} Raking and trimming functions return a plain
+numeric vector in the same row order as the input, ready to assign to a
+column.
+\item \strong{Two kinds of \code{.by}.} Functions that take \code{data} (\code{svy_rake()},
+\code{svy_rake_trim()}, \code{svy_rake_optimize()}, \code{svy_check()}, \code{svy_comps()},
+\code{svy_diagnostics()}, \code{svy_compare()}) take \code{.by} as column names, using
+tidyselect: \code{.by = state} or \code{.by = c(state, wave)}. Functions that take a
+weight vector (\code{svy_trim()}, \code{svy_trim_points()}, \code{svy_normalize()},
+\code{svy_project()}, \code{svy_stats()}, \code{svy_tiles()}) take \code{.by} as a vector of
+group labels the same length as the weights, such as \code{df$state}.
+\item \strong{Errors carry classes} such as \code{surveyr_error_rake},
+\code{surveyr_error_targets} and \code{surveyr_error_converge}, so they can be
+caught with \code{\link[=tryCatch]{tryCatch()}}.
+}
+}
+
 \seealso{
 Useful links:
 \itemize{

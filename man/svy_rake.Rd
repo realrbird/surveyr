@@ -4,18 +4,20 @@
 \alias{svy_rake}
 \title{Rake survey weights to population targets}
 \usage{
-svy_rake(data, targets, base_weight, .by = NULL, maxit = 100L, epsilon = 1e-10)
+svy_rake(data, targets, base_weight, .by = NULL, maxit = 100L, epsilon = 1e-08)
 }
 \arguments{
 \item{data}{A data frame or tibble containing the target variables and the
-base weight column.}
+base weight column. Every target variable must be a factor (not character
+and not a \code{haven_labelled} vector), with no missing values, and every
+level of it must have at least one case and a target.}
 
 \item{targets}{A named list of population targets. Names must match columns
 in \code{data}. Each element may be a data frame with a level column and a
 population column (\code{Freq}, \code{prop}, \code{COUNT} or \code{N}), or a named numeric
 vector such as \code{c(male = 49, female = 51)}. Values may be percentages,
 proportions or counts; they are rescaled internally, so they do not need
-to sum to any particular number.
+to sum to any particular number. Every value must be greater than zero.
 
 When \code{.by} is supplied, \code{targets} must instead be a named list of such
 lists, with one entry per group (see Grouping).}
@@ -29,9 +31,11 @@ that the starting point is visible in the data.}
 tidyselect (e.g. \code{.by = state} or \code{.by = c(state, wave)}). Each group is
 raked independently to its own targets.}
 
-\item{maxit}{Maximum number of calibration iterations.}
+\item{maxit}{Maximum number of raking iterations.}
 
-\item{epsilon}{Convergence tolerance passed to \code{\link[survey:calibrate]{survey::calibrate()}}.}
+\item{epsilon}{Convergence tolerance passed to \code{\link[survey:rake]{survey::rake()}}. Values
+below 1 are a proportion of the total weight: raking stops when no cell of
+the cross-classification moves by more than \code{epsilon * sum(weights)}.}
 }
 \value{
 A numeric vector of weights with \code{nrow(data)} elements, in the same
@@ -39,9 +43,11 @@ order as \code{data}. Weights sum to the number of cases; when \code{.by} is use
 they sum to the group's case count within each group.
 }
 \description{
-Calibrates weights so that the weighted sample distribution of each target
-variable matches its population distribution. Raking is performed by
-\code{\link[survey:calibrate]{survey::calibrate()}} with \code{calfun = "raking"}.
+Rakes weights so that the weighted sample distribution of each target
+variable matches its population distribution. Raking (iterative
+proportional fitting) is performed by \code{\link[survey:rake]{survey::rake()}}. If raking does not
+converge within \code{maxit} iterations an error is thrown; weights are never
+returned unconverged.
 }
 \details{
 \code{svy_rake()} returns a plain numeric vector the same length and in the same
@@ -66,7 +72,13 @@ df$WEIGHT <- svy_rake(df, targets_by_state, base_weight = "BASE_WT", .by = state
 }\if{html}{\out{</div>}}
 
 With several \code{.by} columns the group name is the column values joined with
-\code{"|"}, for example \code{"CA|2024"} for \code{.by = c(state, year)}.
+\code{"|"}, for example \code{"CA|2024"} for \code{.by = c(state, year)}. Values of the
+\code{.by} columns may not themselves contain \code{"|"}.
+
+Within a group, a factor level that has no cases in that group and is not
+in that group's targets is ignored, since it belongs to other groups (for
+example, the counties of other states). A level that is in the group's
+targets but has no cases is an error.
 }
 
 \examples{

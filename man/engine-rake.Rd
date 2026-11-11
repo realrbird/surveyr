@@ -4,12 +4,13 @@
 \alias{engine-rake}
 \title{The raking engine}
 \description{
-A thin, single-purpose wrapper over \code{\link[survey:calibrate]{survey::calibrate()}} with
-\code{calfun = "raking"}. This replaces the previous dependency on
-\code{pewmethods::rake_survey()}, which wrapped the same call.
+A thin, single-purpose wrapper over \code{\link[survey:rake]{survey::rake()}}, which performs
+iterative proportional fitting (raking) by post-stratifying to each margin
+in turn until the weights stop changing.
 }
 \details{
 Everything here operates on one ungrouped block of data. Group handling
-lives in \code{\link[=svy_rake]{svy_rake()}}, which calls this once per group.
+lives in \code{\link[=svy_rake]{svy_rake()}} and friends, which call this once per group through
+\code{rake_by()}.
 }
 \keyword{internal}
