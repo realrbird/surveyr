@@ -102,8 +102,9 @@ df <- df |>
 * `svy_rake()`: rake to population targets, optionally by group.
 * `svy_rake_trim()`: rake and trim repeatedly until the targets and the caps
   both hold.
-* `svy_rake_optimize()`: the least trimming that meets a maximum design effect
-  and/or weight ratio.
+* `svy_rake_optimize()`: trim as little as needed to meet a maximum design
+  effect and/or weight ratio; targets are matched as closely as that allows,
+  not exactly.
 * `svy_trim()`, `svy_trim_points()`: trim a weight vector, or report the caps
   that would apply.
 * `svy_normalize()`, `svy_project()`: rescale to sample size or to population

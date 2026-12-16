@@ -101,5 +101,6 @@ range(w)
 
 }
 \seealso{
-\code{\link[=svy_rake]{svy_rake()}}, \code{\link[=svy_trim]{svy_trim()}}, \code{\link[=svy_rake_optimize]{svy_rake_optimize()}}.
+\code{\link[=svy_rake]{svy_rake()}}, \code{\link[=svy_trim]{svy_trim()}}, and \code{\link[=svy_rake_optimize]{svy_rake_optimize()}}, which
+relaxes the targets instead of erroring when caps and targets conflict.
 }

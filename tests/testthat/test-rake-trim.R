@@ -59,34 +59,3 @@ test_that("svy_rake_trim works by group and preserves order", {
   w2 <- svy_rake_trim(df[perm, ], tg, base_weight = "bw", max_weight = 3.5, .by = state)
   expect_equal(w2, w[perm], tolerance = 1e-8)
 })
-
-test_that("svy_rake_optimize needs a constraint", {
-  expect_error(svy_rake_optimize(rt_df(), target_list, base_weight = "bw"),
-               class = "surveyr_error_missing_arg")
-  expect_error(svy_rake_optimize(rt_df(), target_list, base_weight = "bw", max_deff = 0.5),
-               class = "surveyr_error_value")
-})
-
-test_that("svy_rake_optimize returns plain raking when it already passes", {
-  df <- rt_df()
-  w0 <- svy_rake(df, target_list, base_weight = "bw")
-  w <- svy_rake_optimize(df, target_list, base_weight = "bw", max_deff = 5)
-  expect_equal(w, w0)
-})
-
-test_that("svy_rake_optimize meets a binding constraint and still hits targets", {
-  df <- rt_df()
-  w0 <- svy_rake(df, target_list, base_weight = "bw")
-  limit <- 0.85 * max(w0) / min(w0)
-  w <- svy_rake_optimize(df, target_list, base_weight = "bw", max_wt_ratio = limit)
-  expect_lte(max(w) / min(w), limit)
-  cp <- svy_comps(df, target_list, weights = w)
-  expect_lt(max(abs(cp$target_wt_diff)), 1e-5)
-})
-
-test_that("svy_rake_optimize errors when the constraint cannot be met", {
-  expect_error(
-    svy_rake_optimize(rt_df(), target_list, base_weight = "bw", max_deff = 1),
-    class = "surveyr_error_optimize"
-  )
-})

@@ -7,3 +7,4 @@
 ^\.github$
 ^\.DS_Store$
 ^Claude outputs$
+^validation$

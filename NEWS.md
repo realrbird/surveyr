@@ -1,3 +1,38 @@
+# surveyr 0.1.0.9001
+
+## `svy_rake_optimize()` works like the legacy optimizer again
+
+In 0.1.0.9000, `svy_rake_optimize()` only accepted weights that hit every
+target exactly *and* met `max_deff`/`max_wt_ratio`, so it failed whenever exact
+raking could not meet the limits (for example, a plain rake with a design
+effect of 5 and `max_deff = 2`). It now ports the legacy (0.0.0.9000) method:
+
+* The limits (`max_deff`, `max_wt_ratio`) are the only requirement. The
+  weights do not have to hit the targets; whatever differences remain are
+  accepted. Check them with `svy_comps()`.
+* If the plain rake already meets the limits it is returned unchanged.
+* Otherwise an upper cap is tightened from `max_weight_start` (5) down to
+  `max_weight_min` (1.5) in steps of `step` (0.1). At each cap the weights are
+  raked and trimmed `max_iter` (10) times, trimming as
+  `survey::trimWeights(strict = FALSE)` does, and the first cap whose weights
+  meet the limits is returned.
+* On test data this reproduces the legacy weights to within 1e-5, in about
+  half the time.
+
+Argument changes, all backwards compatible:
+
+* New optional `min_weight`, `max_weight_start`, `max_weight_min` and `step`,
+  matching the legacy arguments.
+* `max_iter` now means passes per cap, and defaults to 10 (was 50).
+* `tol` is no longer used, but is still accepted.
+
+Differences from the legacy version: `base_weight` must be a column name;
+when no cap meets the limits it is an error rather than a warning; nothing is
+printed.
+
+`svy_rake()` and `svy_rake_trim()` are unchanged and still hit every target
+exactly.
+
 # surveyr 0.1.0.9000
 
 A rewrite. Most functions changed their arguments, so code written for
@@ -22,7 +57,7 @@ library(surveyr)
 | `svy_trim(df, wt_var, 0.01, 0.99)` | `svy_trim(weights, 0.01, 0.99, rescale = TRUE)`. Takes a vector; `rescale` is required. |
 | `svy_trim_vector(w, ..., normalize = )` | `svy_trim(w, ..., rescale = )`. |
 | `svy_rake_with_trim(df, targets, base_weight = 1, max_iter = 10, ...)` | `svy_rake_trim(data, targets, base_weight = "COL", ...)`. Repeats until the caps and targets both hold, instead of a fixed number of passes. Quantile caps are fixed from the first rake. |
-| `svy_rake_optimize(df, targets, max_deff, ..., step, max_weight_start)` | `svy_rake_optimize(data, targets, base_weight = "COL", max_deff = , max_wt_ratio = )`. Searches by bisection; `step` and the start/minimum caps are gone. |
+| `svy_rake_optimize(df, targets, max_deff, ..., step, max_weight_start)` | `svy_rake_optimize(data, targets, base_weight = "COL", max_deff = , max_wt_ratio = )`. Same method as legacy (see 0.1.0.9001). |
 | `svy_check(data, target_list, verbose)` returned `TRUE`/`FALSE` | `svy_check(data, targets, base_weight = "COL")` returns a tibble of problems with an `ok` attribute. |
 | `svy_stats(wt_vec, conf_level = 0.95)` | `svy_stats(weights, conf_level = 0.95, p = 0.5)`. Both required. |
 | `svy_tiles(wt_vec, probs = ...)` | `svy_tiles(weights, probs = )`. `probs` required. |
