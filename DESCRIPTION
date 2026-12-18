@@ -1,6 +1,6 @@
 Package: surveyr
 Title: A Toolkit for Survey Weighting, Raking and Diagnostics
-Version: 0.1.0.9001
+Version: 0.1.0.9002
 Authors@R: 
     person("Robert", "Bird", , "rbird3@gmail.com", role = c("aut", "cre"))
 Description: Tools for producing and evaluating survey weights. Provides

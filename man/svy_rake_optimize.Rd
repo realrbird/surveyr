@@ -86,6 +86,11 @@ targets exactly, and whatever differences remain are accepted. Unlike
 \code{\link[=svy_rake]{svy_rake()}} and \code{\link[=svy_rake_trim]{svy_rake_trim()}}, which always hit every target, check
 the remaining differences with \code{\link[=svy_comps]{svy_comps()}}.
 }
+\details{
+Differences from the legacy version: \code{base_weight} is a required column
+name; when no cap meets the limits an error is thrown instead of a warning
+and the strictest cap's weights; and nothing is printed.
+}
 \section{Algorithm}{
 
 \enumerate{
@@ -97,29 +102,72 @@ are raked, trimmed to the cap with the excess shared equally among the
 untrimmed cases (as \code{survey::trimWeights(strict = FALSE)} does), and used
 as the base for the next rake. After \code{max_iter} passes the trimmed
 weights are checked.
-\item The first cap whose weights meet the limits, judged by their Kish design
-effect and weight ratio as \code{\link[=svy_stats]{svy_stats()}} computes them, is returned. This
-is the loosest cap on the grid that works, so no more trimming is done
-than needed.
+\item The first cap whose weights meet the limits, judged by the Kish design
+effect and weight ratio of the actual final weights as \code{\link[=svy_stats]{svy_stats()}}
+computes them, is returned. This is the loosest cap on the grid that
+works, so no more trimming is done than needed. Only the limits that
+were supplied are checked: no weight-ratio limit is applied unless
+\code{max_wt_ratio} is given, and no lower cap unless \code{min_weight} is.
 }
 
 \code{min_weight}, when given, is applied as a lower cap at every step, as the
 legacy version did when \code{min_weight} was passed through \code{...}.
+}
 
-Intermediate rakes use \code{\link[survey:calibrate]{survey::calibrate()}} with \code{calfun = "raking"} (as
-the legacy version did through \code{pewmethods}), which gives the same raking
-solution as \code{\link[survey:rake]{survey::rake()}} but is much faster with many target
-variables. A cap at which raking fails is skipped.
+\section{Raking engines}{
 
-Differences from the legacy version: \code{base_weight} is a required column
-name; when no cap meets the limits an error is thrown instead of a warning
-and the strictest cap's weights; and nothing is printed.
+The first pass at every cap reuses the plain rake from step 1, which is
+done with \code{\link[survey:rake]{survey::rake()}} exactly as in \code{\link[=svy_rake]{svy_rake()}}. Later passes re-rake
+the trimmed weights with an accelerated engine, \code{\link[survey:calibrate]{survey::calibrate()}} with
+\code{calfun = "raking"} (as the legacy version did through \code{pewmethods}), which
+gives the same raking solution as \code{\link[survey:rake]{survey::rake()}} but is much faster with
+many target variables.
+
+The accelerated engine is only used where it is reliable. It is not used at
+all when its model matrix is rank-deficient, which happens whenever target
+variables overlap, for example an education margin together with an
+age-by-education margin. Such targets are valid and are all kept, but when
+the overlapping margins are rounded separately they agree only
+approximately, and the calibration solver cannot converge on them. A rake
+from the accelerated engine is also rejected if it errors, does not
+converge, gives weights that are not positive and finite, or misses any
+target margin by more than a small tolerance. In every such case that pass
+is re-raked with the standard engine, \code{\link[survey:rake]{survey::rake()}} as \code{\link[=svy_rake]{svy_rake()}} uses
+it, from the same weights, and the standard engine is used for the rest of
+that block (group). The choice of engine changes only speed: results agree
+to within the solver tolerance.
+}
+
+\section{Target alignment}{
+
+When trimming is needed the final weights are trimmed, so they match the
+targets only approximately; how closely depends on how much trimming the
+limits required. Check the remaining differences with \code{\link[=svy_comps]{svy_comps()}}. The
+trimming shares out the trimmed weight once, so some final weights can end
+up slightly above the cap: the cap is a search setting, and the limits are
+always checked on the actual final weights.
 }
 
 \section{Errors}{
 
-An error is thrown only if the inputs are invalid, or if no candidate meets
-the limits (class \code{surveyr_error_optimize}).
+An error is thrown if the inputs are invalid or the plain rake fails (as in
+\code{\link[=svy_rake]{svy_rake()}}), or if no candidate meets the limits. A failed search has
+class \code{surveyr_error_optimize} and one of two subclasses:
+\itemize{
+\item \code{surveyr_error_optimize_limits}: weights were produced on the cap grid
+but none met \code{max_deff}/\code{max_wt_ratio}. Relax the limits or widen the
+grid (for example a lower \code{max_weight_min}).
+\item \code{surveyr_error_optimize_numerical}: raking or trimming failed at every
+cap tried, with both raking engines, so the limits could never be
+checked.
+}
+
+The error's \code{candidates} field is a table with one row per candidate tried,
+including failed ones: the cap, the passes completed, the raking engine
+used and whether the standard-engine fallback was needed, whether raking
+and trimming succeeded, the minimum and maximum weight, design effect and
+weight ratio of the result, whether it met the limits, and why it was
+rejected. Get it with \code{tryCatch(..., surveyr_error_optimize = function(e) e$candidates)}.
 }
 
 \examples{
