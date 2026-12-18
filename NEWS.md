@@ -1,3 +1,56 @@
+# surveyr 0.1.0.9002
+
+## `svy_rake_optimize()` no longer fails when the accelerated raking engine does
+
+`svy_rake_optimize()` could stop with "No upper cap from 5 down to 1.1 met
+max_deff/max_wt_ratio" on data that `svy_rake()` rakes without trouble, such
+as the November 2026 GPSS ABS Experiment.
+
+**Cause.** The re-rakes inside the optimizer used `survey::calibrate()` with
+`calfun = "raking"`. When target variables overlap (an education margin and
+an age-by-education margin, say), its model matrix is rank-deficient, and when
+the overlapping margins were rounded separately they agree only to rounding.
+`survey::calibrate()` must hit every total, including the redundant ones, to
+within `epsilon`, so it never converged and returned an error. The optimizer
+turned that error into a skipped cap, skipped every cap, and then reported
+that no cap met the limits, although no weights had been produced or checked.
+`survey::rake()`, which `svy_rake()` uses, is not affected.
+
+**Fix.**
+
+* The first rake-and-trim pass at every cap reuses the plain rake (done with
+  `survey::rake()`, as before) instead of raking the same weights again.
+* Later passes use the accelerated engine only where it is reliable. It is
+  not used when its model matrix is rank-deficient, and a rake from it is
+  rejected if it errors, does not converge, gives non-positive or non-finite
+  weights, or misses any target margin by more than a small tolerance. The
+  pass is then re-raked with `survey::rake()`, as `svy_rake()` uses it, from
+  the same weights, and `survey::rake()` is used for the rest of that block.
+* Every target variable is kept. No target is dropped or relaxed, and the
+  limits and cap grid are used exactly as given.
+
+**Results.** Where the accelerated engine worked before, the weights are the
+same to within 1e-6 (the first pass now comes from `survey::rake()` rather than
+`survey::calibrate()`, which converge to the same solution). Data with
+overlapping targets now gets weights instead of an error; it is raked with
+`survey::rake()`, which is slower with many target variables.
+
+**Errors.** A failed search now says which kind of failure it was:
+
+* `surveyr_error_optimize_limits`: weights were produced on the cap grid but
+  none met the limits. The message gives the lowest design effect reached.
+* `surveyr_error_optimize_numerical`: raking or trimming failed at every cap,
+  so the limits were never checked. The message gives the reasons.
+
+Both still have class `surveyr_error_optimize`. The error's `candidates` field
+lists every cap tried, including failed ones, with the passes completed, the
+engine used, whether the fallback was needed, whether raking and trimming
+succeeded, the minimum and maximum weight, design effect, weight ratio,
+whether the limits were met, and the reason for rejection.
+
+The return value is unchanged (a numeric vector), nothing is printed, and
+`svy_rake()` and `svy_rake_trim()` are unchanged.
+
 # surveyr 0.1.0.9001
 
 ## `svy_rake_optimize()` works like the legacy optimizer again
