@@ -1,0 +1,72 @@
+url: https://realrbird.github.io/surveyr/
+
+template:
+  bootstrap: 5
+  bootswatch: flatly
+  bslib:
+    primary: "#1f3a5f"
+
+home:
+  title: "surveyr: survey weighting, raking and diagnostics"
+  description: >
+    Turn a raw sample and population targets into production-ready survey
+    weights: check targets, rake, trim to caps or to a design-effect limit,
+    rake within groups, and compare diagnostics for several weights at once.
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+reference:
+  - title: Weighting
+    desc: Rake, trim and rescale weights.
+    contents:
+      - svy_rake
+      - svy_rake_trim
+      - svy_rake_optimize
+      - svy_trim
+      - svy_trim_points
+      - svy_normalize
+      - svy_project
+  - title: Preparing data and targets
+    desc: Check data against targets, build and adjust targets, impute.
+    contents:
+      - svy_check
+      - svy_count
+      - svy_counts
+      - svy_collapse
+      - svy_reproportion_targets
+      - svy_create_joint_var
+      - svy_impute
+      - svy_mode
+      - svy_unique
+  - title: Diagnostics
+    desc: Design effect, effective sample size, quantiles and target alignment.
+    contents:
+      - svy_stats
+      - svy_tiles
+      - svy_comps
+      - svy_diagnostics
+      - svy_compare
+      - svy_flatten
+      - svy_write_xlsx
+  - title: Data
+    desc: Synthetic data for examples.
+    contents:
+      - survey_df
+      - target_list
+  - title: Package
+    contents:
+      - surveyr-package
+
+articles:
+  - title: Articles
+    navbar: ~
+    contents:
+      - surveyr
+      - targets
+      - trimming
+      - nonprob
+      - diagnostics
+      - by-group
