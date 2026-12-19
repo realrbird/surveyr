@@ -1,19 +1,23 @@
 Package: surveyr
-Title: A Toolkit for Survey Weighting, Raking and Diagnostics
+Title: Survey Weighting, Raking and Diagnostics
 Version: 0.1.0.9002
 Authors@R: 
     person("Robert", "Bird", , "rbird3@gmail.com", role = c("aut", "cre"))
-Description: Tools for producing and evaluating survey weights. Provides
-    raking to population margins with optional group-wise fitting, combined
-    rake-and-trim and constraint-driven trimming, target preparation,
-    imputation, and weight diagnostics covering design effect, effective
-    sample size and target alignment. Raking is performed with the 'survey'
-    package.
+Description: Tools for producing and evaluating survey weights. Checks
+    population targets before raking, rakes to population margins (raking
+    is described by Deming and Stephan (1940) <doi:10.1214/aoms/1177731829>
+    and, in practice, by Battaglia, Hoaglin and Frankel (2009)
+    <doi:10.29115/SP-2009-0019>) with optional group-wise fitting and
+    projection to population totals, combines raking with trimming to fixed
+    caps or to a maximum design effect or weight ratio, prepares targets,
+    imputes missing values, and reports weight diagnostics covering design
+    effect, effective sample size and target alignment for one or several
+    sets of weights. Raking is performed with the 'survey' package.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
-URL: https://github.com/realrbird/surveyr
+URL: https://realrbird.github.io/surveyr/, https://github.com/realrbird/surveyr
 BugReports: https://github.com/realrbird/surveyr/issues
 Depends: 
     R (>= 4.1)
@@ -25,9 +29,13 @@ Imports:
     tidyselect
 Suggests: 
     haven,
+    knitr,
     mice,
     ranger,
+    rmarkdown,
     testthat (>= 3.0.0),
     writexl
 Config/testthat/edition: 3
+VignetteBuilder: knitr
+Language: en-US
 LazyData: true

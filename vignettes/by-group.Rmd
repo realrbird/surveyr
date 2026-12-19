@@ -1,0 +1,112 @@
+---
+title: "Raking within groups"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Raking within groups}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+Studies often weight separately within groups that each have their own
+targets: states, countries, survey waves, or product markets. surveyr
+handles this with `.by` and then puts the groups on a common scale with
+`svy_project()`.
+
+```{r setup}
+library(surveyr)
+survey_df$BASE_WT <- 1
+```
+
+## Targets for each group
+
+With `.by`, `targets` is a list of target lists, one per group, named for the
+group value. Targets are never recycled across groups: if two groups share
+targets, you repeat them, so the call always shows what each group was raked
+to.
+
+Here each region gets its own age and sex targets.
+
+```{r}
+age_by_region <- list(
+  Northeast = c(`18-30` = 9,  `31-54` = 19, `55+` = 72),
+  Midwest   = c(`18-30` = 10, `31-54` = 20, `55+` = 70),
+  South     = c(`18-30` = 11, `31-54` = 21, `55+` = 68),
+  West      = c(`18-30` = 12, `31-54` = 22, `55+` = 66)
+)
+targets_by_region <- lapply(age_by_region, function(age) {
+  list(age_group = age, sex_group = c(male = 49, female = 51))
+})
+str(targets_by_region$South)
+```
+
+`svy_check()` takes the same `.by`, and checks each group:
+
+```{r}
+svy_check(survey_df, targets_by_region, base_weight = "BASE_WT", .by = region)
+```
+
+## Rake by group
+
+```{r}
+survey_df$RAKE_WT <- svy_rake(survey_df, targets_by_region,
+                              base_weight = "BASE_WT", .by = region)
+tapply(survey_df$RAKE_WT, survey_df$region, sum)
+```
+
+Within each group the weights sum to the group's case count. That is the
+right scale *within* a group, but not across groups: the regions are
+represented in proportion to how many interviews each got, not to their
+populations.
+
+## Project to population totals
+
+`svy_project()` rescales each group to its own population, so a single
+weight is correct for the whole sample, any one group, or any combination.
+Populations are named per group, like the targets.
+
+```{r}
+pops <- c(Northeast = 57e6, Midwest = 69e6, South = 128e6, West = 79e6)
+survey_df$FINAL_WT <- svy_project(survey_df$RAKE_WT, pops, .by = survey_df$region)
+round(tapply(survey_df$FINAL_WT, survey_df$region, sum) / 1e6)
+```
+
+Note the two kinds of `.by`. Functions that take `data` select columns
+(`.by = region`); functions that take a weight vector take a vector of group
+labels the same length as the weights (`.by = survey_df$region`).
+
+## Trimming and diagnostics by group
+
+Trimming within groups keeps each group's own total:
+
+```{r}
+survey_df$TRIM_WT <- svy_trim(survey_df$RAKE_WT, 0.01, 0.99, rescale = TRUE,
+                              .by = survey_df$region)
+svy_stats(survey_df$TRIM_WT, conf_level = 0.95, p = 0.5,
+          .by = survey_df$region)[, c("group", "n", "deff", "ess", "moe")]
+```
+
+Diagnostics against grouped targets report each group as rows:
+
+```{r}
+comps <- svy_comps(survey_df, targets_by_region, weights = survey_df$RAKE_WT,
+                   .by = region)
+head(comps[, c("group", "variable", "level", "target_pct", "wt_pct")], 8)
+```
+
+A full pipeline looks like this:
+
+```{r, eval = FALSE}
+library(dplyr)
+df <- survey_df |>
+  mutate(
+    BASE_WT  = 1,
+    RAKE_WT  = svy_rake(pick(everything()), targets_by_region,
+                        base_weight = "BASE_WT", .by = region),
+    TRIM_WT  = svy_trim(RAKE_WT, 0.01, 0.99, rescale = TRUE, .by = region),
+    FINAL_WT = svy_project(TRIM_WT, pops, .by = region)
+  )
+```

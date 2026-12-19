@@ -1,0 +1,135 @@
+---
+title: "Preparing targets"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Preparing targets}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+Most weighting problems are target problems: a level spelled differently in
+the data and the targets, a category with no respondents, missing values, or
+an interlocking target that needs a joint variable. This article covers the
+helpers for each.
+
+```{r setup}
+library(surveyr)
+```
+
+## What a target looks like
+
+`svy_rake()` takes a named list with one element per raking variable. Each
+element can be a data frame with a level column and a population column
+(`Freq`, `prop`, `COUNT` or `N`), or a named numeric vector. Percentages,
+proportions and counts are all accepted and rescaled internally.
+
+```{r}
+targets <- list(
+  age_group = target_list$age_group,              # data frame with COUNT and Freq
+  sex_group = c(male = 49, female = 51),          # named vector of percentages
+  region    = c(Northeast = 0.18, Midwest = 0.22, # proportions
+                South = 0.38, West = 0.22)
+)
+survey_df$BASE_WT <- 1
+svy_check(survey_df, targets, base_weight = "BASE_WT")
+```
+
+## Building targets from data: `svy_count()` and `svy_counts()`
+
+When the targets come from another dataset, such as a census extract or a
+benchmark survey, `svy_count()` produces a table in exactly the target
+shape: a column named for the variable, a count `n`, and `Freq`.
+
+```{r}
+svy_count(survey_df, "region", wt = "WEIGHT")
+```
+
+`svy_counts()` does several variables at once and returns a target list:
+
+```{r}
+bench <- svy_counts(survey_df, list("age_group", "sex_group", "region"),
+                    wt = "WEIGHT")
+names(bench)
+```
+
+With more than one variable, `svy_count()` gives the cross-tabulation, which
+is useful for checking cell sizes:
+
+```{r}
+svy_count(survey_df, c("age_group", "sex_group"))
+```
+
+## Collapsing levels: `svy_collapse()`
+
+Thin cells make weights unstable. `svy_collapse()` merges levels in the data
+and the targets together, so the two never drift apart.
+
+```{r}
+out <- svy_collapse(survey_df, target_list, "age_group",
+                    list("18-54" = c("18-30", "31-54")))
+levels(out$data$age_group)
+out$targets$age_group
+```
+
+## Interlocking targets: `svy_create_joint_var()`
+
+Raking matches each margin separately. When you have targets for a
+combination, such as age by sex, build a joint variable and rake to its
+joint distribution.
+
+```{r}
+survey_df$age_sex <- svy_create_joint_var(survey_df, c("age_group", "sex_group"))
+levels(survey_df$age_sex)
+
+age_p <- c(`18-30` = 0.10, `31-54` = 0.20, `55+` = 0.70)
+sex_p <- c(male = 0.49, female = 0.51)
+age_sex_target <- as.vector(outer(age_p, sex_p))
+names(age_sex_target) <- levels(survey_df$age_sex)
+age_sex_target
+
+joint_targets <- list(age_sex = age_sex_target, region = target_list$region)
+w <- svy_rake(survey_df, joint_targets, base_weight = "BASE_WT")
+svy_comps(survey_df, joint_targets, weights = w)[, c("variable", "level",
+                                                     "target_pct", "wt_pct")]
+```
+
+## Missing values: `svy_reproportion_targets()`
+
+Raking variables may not contain `NA`. One standard approach is to give the
+missing cases their own level, with a target equal to their share of the
+sample, and rake the other levels among the non-missing cases.
+`svy_reproportion_targets()` does this for the data and the targets at once.
+
+```{r}
+df <- survey_df
+set.seed(1)
+df$region[sample(nrow(df), 120)] <- NA
+
+svy_check(df, target_list, base_weight = "BASE_WT")
+
+fixed <- svy_reproportion_targets(df, target_list)
+fixed$targets$region
+svy_check(fixed$data, fixed$targets, base_weight = "BASE_WT")
+```
+
+If you would rather fill the gaps, `svy_impute()` imputes with mice into new
+columns and leaves the originals untouched.
+
+## Levels with no cases
+
+Every target level must have respondents. `svy_check()` reports a level that
+is in the targets but not in the sample, and the fix is usually to collapse
+it into a neighbour with `svy_collapse()`:
+
+```{r}
+df <- survey_df[survey_df$age_group != "18-30", ]
+svy_check(df, target_list, base_weight = "BASE_WT")
+
+fixed <- svy_collapse(df, target_list, "age_group",
+                      list("18-54" = c("18-30", "31-54")))
+svy_check(fixed$data, fixed$targets, base_weight = "BASE_WT")
+```
