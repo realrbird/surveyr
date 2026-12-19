@@ -1,4 +1,4 @@
-# A dataset shaped like the GPSS November case: ten target variables, and a
+# A dataset shaped like a production case with ten target variables, and a
 # sample far enough from the population that the plain rake has a design
 # effect around 4, so exact raking cannot meet max_deff = 2.
 make_hard_fixture <- function(n = 1918, shift = -1.6, seed = 20261116) {
@@ -24,7 +24,7 @@ make_hard_fixture <- function(n = 1918, shift = -1.6, seed = 20261116) {
   list(data = df, targets = targets)
 }
 
-# A dataset shaped like the GPSS ABS Experiment 1 case: overlapping target
+# A dataset shaped like a production case with overlapping target
 # variables (an education margin and an age-by-education margin, an age
 # margin and a region-by-age margin), each rounded separately to one decimal
 # place, as published targets are, so the redundant margins agree only to

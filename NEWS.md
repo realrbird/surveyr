@@ -4,7 +4,8 @@
 
 `svy_rake_optimize()` could stop with "No upper cap from 5 down to 1.1 met
 max_deff/max_wt_ratio" on data that `svy_rake()` rakes without trouble, such
-as the November 2026 GPSS ABS Experiment.
+as a production dataset with overlapping education and age-by-education
+margins.
 
 **Cause.** The re-rakes inside the optimizer used `survey::calibrate()` with
 `calfun = "raking"`. When target variables overlap (an education margin and
