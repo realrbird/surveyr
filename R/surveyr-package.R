@@ -1,7 +1,7 @@
 #' surveyr: survey weighting, raking and diagnostics
 #'
 #' surveyr produces and checks survey weights: it validates targets before
-#' raking, rakes (optionally within groups), trims or optimises the weights to
+#' raking, rakes (optionally within groups), trims or optimizes the weights to
 #' a maximum design effect or weight ratio, and reports diagnostics for one or
 #' several sets of weights, ready to export to Excel.
 #'

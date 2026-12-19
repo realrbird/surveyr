@@ -123,7 +123,7 @@ columns and leaves the originals untouched.
 
 Every target level must have respondents. `svy_check()` reports a level that
 is in the targets but not in the sample, and the fix is usually to collapse
-it into a neighbour with `svy_collapse()`:
+it into a neighboring level with `svy_collapse()`:
 
 ```{r}
 df <- survey_df[survey_df$age_group != "18-30", ]
