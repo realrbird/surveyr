@@ -37,3 +37,13 @@ data(survey_df)
 svy_stats(survey_df$WEIGHT, conf_level = 0.95, p = 0.5)
 
 }
+\seealso{
+Other diagnostics: 
+\code{\link{svy_compare}()},
+\code{\link{svy_comps}()},
+\code{\link{svy_diagnostics}()},
+\code{\link{svy_flatten}()},
+\code{\link{svy_tiles}()},
+\code{\link{svy_write_xlsx}()}
+}
+\concept{diagnostics}

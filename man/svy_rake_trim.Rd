@@ -102,5 +102,15 @@ range(w)
 }
 \seealso{
 \code{\link[=svy_rake]{svy_rake()}}, \code{\link[=svy_trim]{svy_trim()}}, and \code{\link[=svy_rake_optimize]{svy_rake_optimize()}}, which
-relaxes the targets instead of erroring when caps and targets conflict.
+relaxes the targets instead of erroring when caps and targets conflict;
+\code{vignette("trimming")} compares the trimming approaches.
+
+Other weighting functions: 
+\code{\link{svy_normalize}()},
+\code{\link{svy_project}()},
+\code{\link{svy_rake}()},
+\code{\link{svy_rake_optimize}()},
+\code{\link{svy_trim}()},
+\code{\link{svy_trim_points}()}
 }
+\concept{weighting functions}

@@ -67,7 +67,9 @@
 #' targets but has no cases is an error.
 #'
 #' @seealso [svy_check()] to validate data against targets before raking,
-#'   [svy_trim()] to trim the result, [svy_diagnostics()] to evaluate it.
+#'   [svy_trim()] to trim the result, [svy_diagnostics()] to evaluate it;
+#'   `vignette("surveyr")` for the full workflow and `vignette("by-group")`
+#'   for raking within groups.
 #'
 #' @examples
 #' data(survey_df)
@@ -78,6 +80,7 @@
 #' w <- svy_rake(survey_df, target_list, base_weight = "BASE_WT")
 #' sum(w)   # 2000
 #'
+#' @family weighting functions
 #' @export
 svy_rake <- function(data,
                      targets,

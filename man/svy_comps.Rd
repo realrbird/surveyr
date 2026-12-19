@@ -36,3 +36,13 @@ data(target_list)
 svy_comps(survey_df, target_list, weights = survey_df$WEIGHT)
 
 }
+\seealso{
+Other diagnostics: 
+\code{\link{svy_compare}()},
+\code{\link{svy_diagnostics}()},
+\code{\link{svy_flatten}()},
+\code{\link{svy_stats}()},
+\code{\link{svy_tiles}()},
+\code{\link{svy_write_xlsx}()}
+}
+\concept{diagnostics}

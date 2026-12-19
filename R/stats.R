@@ -24,6 +24,7 @@
 #' data(survey_df)
 #' svy_stats(survey_df$WEIGHT, conf_level = 0.95, p = 0.5)
 #'
+#' @family diagnostics
 #' @export
 svy_stats <- function(weights, conf_level, p, .by = NULL) {
 
@@ -89,6 +90,7 @@ stats_one <- function(w, conf_level, p, group) {
 #' data(survey_df)
 #' svy_tiles(survey_df$WEIGHT, probs = c(0, 0.25, 0.5, 0.75, 1))
 #'
+#' @family diagnostics
 #' @export
 svy_tiles <- function(weights, probs, .by = NULL) {
 
@@ -145,6 +147,7 @@ svy_tiles <- function(weights, probs, .by = NULL) {
 #' data(target_list)
 #' svy_comps(survey_df, target_list, weights = survey_df$WEIGHT)
 #'
+#' @family diagnostics
 #' @export
 svy_comps <- function(data, targets, weights = NULL, .by = NULL) {
 

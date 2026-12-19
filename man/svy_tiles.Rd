@@ -25,3 +25,13 @@ data(survey_df)
 svy_tiles(survey_df$WEIGHT, probs = c(0, 0.25, 0.5, 0.75, 1))
 
 }
+\seealso{
+Other diagnostics: 
+\code{\link{svy_compare}()},
+\code{\link{svy_comps}()},
+\code{\link{svy_diagnostics}()},
+\code{\link{svy_flatten}()},
+\code{\link{svy_stats}()},
+\code{\link{svy_write_xlsx}()}
+}
+\concept{diagnostics}

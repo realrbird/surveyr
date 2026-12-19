@@ -187,5 +187,15 @@ max(abs(svy_comps(survey_df, target_list, weights = w)$target_wt_diff))
 }
 \seealso{
 \code{\link[=svy_comps]{svy_comps()}} to see how far each target is from the weighted
-result, \code{\link[=svy_rake_trim]{svy_rake_trim()}} for exact raking within fixed caps.
+result, \code{\link[=svy_rake_trim]{svy_rake_trim()}} for exact raking within fixed caps;
+\code{vignette("trimming")} compares the trimming approaches.
+
+Other weighting functions: 
+\code{\link{svy_normalize}()},
+\code{\link{svy_project}()},
+\code{\link{svy_rake}()},
+\code{\link{svy_rake_trim}()},
+\code{\link{svy_trim}()},
+\code{\link{svy_trim_points}()}
 }
+\concept{weighting functions}

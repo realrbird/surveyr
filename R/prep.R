@@ -24,6 +24,7 @@
 #' levels(out$data$age_group)
 #' out$targets$age_group
 #'
+#' @family data and target preparation
 #' @export
 svy_collapse <- function(data, targets, var_name, mapping) {
 
@@ -83,6 +84,7 @@ svy_collapse <- function(data, targets, var_name, mapping) {
 #' out$targets$region
 #' table(out$data$region)
 #'
+#' @family data and target preparation
 #' @export
 svy_reproportion_targets <- function(data, targets, missing_level = "Missing") {
 
@@ -149,6 +151,7 @@ svy_reproportion_targets <- function(data, targets, missing_level = "Missing") {
 #' survey_df$age_sex <- svy_create_joint_var(survey_df, c("age_group", "sex_group"))
 #' levels(survey_df$age_sex)
 #'
+#' @family data and target preparation
 #' @export
 svy_create_joint_var <- function(data, vars, sep = "/") {
 

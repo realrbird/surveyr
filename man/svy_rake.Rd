@@ -93,5 +93,16 @@ sum(w)   # 2000
 }
 \seealso{
 \code{\link[=svy_check]{svy_check()}} to validate data against targets before raking,
-\code{\link[=svy_trim]{svy_trim()}} to trim the result, \code{\link[=svy_diagnostics]{svy_diagnostics()}} to evaluate it.
+\code{\link[=svy_trim]{svy_trim()}} to trim the result, \code{\link[=svy_diagnostics]{svy_diagnostics()}} to evaluate it;
+\code{vignette("surveyr")} for the full workflow and \code{vignette("by-group")}
+for raking within groups.
+
+Other weighting functions: 
+\code{\link{svy_normalize}()},
+\code{\link{svy_project}()},
+\code{\link{svy_rake_optimize}()},
+\code{\link{svy_rake_trim}()},
+\code{\link{svy_trim}()},
+\code{\link{svy_trim_points}()}
 }
+\concept{weighting functions}

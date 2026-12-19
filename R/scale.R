@@ -22,6 +22,7 @@
 #' g <- c("A", "A", "B", "B")
 #' svy_normalize(w, .by = g) # sums to 2 within each group
 #'
+#' @family weighting functions
 #' @export
 svy_normalize <- function(weights, .by = NULL) {
 
@@ -104,6 +105,7 @@ svy_normalize <- function(weights, .by = NULL) {
 #' out <- svy_project(w, p, .by = g)
 #' tapply(out, g, sum)
 #'
+#' @family weighting functions
 #' @export
 svy_project <- function(weights, population, .by = NULL) {
 

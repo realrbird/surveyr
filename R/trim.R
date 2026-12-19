@@ -26,7 +26,8 @@
 #'   `weights`.
 #'
 #' @seealso [svy_trim_points()] to see the cut points that would be applied
-#'   without applying them.
+#'   without applying them;
+#'   `vignette("trimming")` covers the bias/variance trade-off.
 #'
 #' @examples
 #' data(survey_df)
@@ -41,6 +42,7 @@
 #' # Absolute caps instead
 #' w3 <- svy_trim(survey_df$WEIGHT, min_weight = 30, max_weight = 60, rescale = FALSE)
 #'
+#' @family weighting functions
 #' @export
 svy_trim <- function(weights,
                      lower_quantile = NULL,
@@ -91,6 +93,7 @@ svy_trim <- function(weights,
 #' data(survey_df)
 #' svy_trim_points(survey_df$WEIGHT, 0.01, 0.99, max_weight = 60)
 #'
+#' @family weighting functions
 #' @export
 svy_trim_points <- function(weights,
                             lower_quantile = NULL,

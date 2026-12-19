@@ -26,10 +26,24 @@ and \code{comps} as separate tabs rather than a nested list they cannot open.
 Requires the \code{writexl} package.
 }
 \examples{
-\dontrun{
+\dontshow{if (requireNamespace("writexl", quietly = TRUE)) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+data(survey_df)
+data(target_list)
 d <- svy_diagnostics(survey_df, target_list, weights = survey_df$WEIGHT,
                      conf_level = 0.95, p = 0.5, probs = c(0, 0.5, 1))
-svy_write_xlsx(final = d, path = "diagnostics.xlsx")
+path <- tempfile(fileext = ".xlsx")
+svy_write_xlsx(final = d, path = path)
+file.exists(path)
+unlink(path)
+\dontshow{\}) # examplesIf}
 }
-
+\seealso{
+Other diagnostics: 
+\code{\link{svy_compare}()},
+\code{\link{svy_comps}()},
+\code{\link{svy_diagnostics}()},
+\code{\link{svy_flatten}()},
+\code{\link{svy_stats}()},
+\code{\link{svy_tiles}()}
 }
+\concept{diagnostics}

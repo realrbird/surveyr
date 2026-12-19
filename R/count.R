@@ -28,6 +28,7 @@
 #' svy_count(survey_df, "region")
 #' svy_count(survey_df, c("age_group", "sex_group"), wt = "WEIGHT")
 #'
+#' @family data and target preparation
 #' @export
 svy_count <- function(data, vars, wt = NULL, .drop = FALSE, na_rm = TRUE) {
 
@@ -112,6 +113,7 @@ svy_count <- function(data, vars, wt = NULL, .drop = FALSE, na_rm = TRUE) {
 #' data(survey_df)
 #' svy_counts(survey_df, list("age_group", "region", c("age_group", "sex_group")))
 #'
+#' @family data and target preparation
 #' @export
 svy_counts <- function(data, var_list, wt = NULL, .drop = FALSE, na_rm = TRUE) {
 

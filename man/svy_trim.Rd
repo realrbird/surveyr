@@ -63,5 +63,15 @@ w3 <- svy_trim(survey_df$WEIGHT, min_weight = 30, max_weight = 60, rescale = FAL
 }
 \seealso{
 \code{\link[=svy_trim_points]{svy_trim_points()}} to see the cut points that would be applied
-without applying them.
+without applying them;
+\code{vignette("trimming")} covers the bias/variance trade-off.
+
+Other weighting functions: 
+\code{\link{svy_normalize}()},
+\code{\link{svy_project}()},
+\code{\link{svy_rake}()},
+\code{\link{svy_rake_optimize}()},
+\code{\link{svy_rake_trim}()},
+\code{\link{svy_trim_points}()}
 }
+\concept{weighting functions}

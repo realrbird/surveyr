@@ -61,4 +61,13 @@ tapply(out, g, sum)
 }
 \seealso{
 \code{\link[=svy_normalize]{svy_normalize()}} to return to sample scale.
+
+Other weighting functions: 
+\code{\link{svy_normalize}()},
+\code{\link{svy_rake}()},
+\code{\link{svy_rake_optimize}()},
+\code{\link{svy_rake_trim}()},
+\code{\link{svy_trim}()},
+\code{\link{svy_trim_points}()}
 }
+\concept{weighting functions}

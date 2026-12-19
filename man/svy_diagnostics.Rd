@@ -64,5 +64,15 @@ d$stats
 
 }
 \seealso{
-\code{\link[=svy_flatten]{svy_flatten()}}, \code{\link[=svy_write_xlsx]{svy_write_xlsx()}}, \code{\link[=svy_compare]{svy_compare()}}.
+\code{\link[=svy_flatten]{svy_flatten()}}, \code{\link[=svy_write_xlsx]{svy_write_xlsx()}}, \code{\link[=svy_compare]{svy_compare()}};
+\code{vignette("diagnostics")} walks through every diagnostic.
+
+Other diagnostics: 
+\code{\link{svy_compare}()},
+\code{\link{svy_comps}()},
+\code{\link{svy_flatten}()},
+\code{\link{svy_stats}()},
+\code{\link{svy_tiles}()},
+\code{\link{svy_write_xlsx}()}
 }
+\concept{diagnostics}

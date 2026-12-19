@@ -34,7 +34,8 @@
 #' raise `max_iter`, or collapse sparse target categories.
 #'
 #' @seealso [svy_rake()], [svy_trim()], and [svy_rake_optimize()], which
-#'   relaxes the targets instead of erroring when caps and targets conflict.
+#'   relaxes the targets instead of erroring when caps and targets conflict;
+#'   `vignette("trimming")` compares the trimming approaches.
 #'
 #' @examples
 #' data(survey_df)
@@ -45,6 +46,7 @@
 #'                    min_weight = 0.3, max_weight = 3)
 #' range(w)
 #'
+#' @family weighting functions
 #' @export
 svy_rake_trim <- function(data,
                           targets,

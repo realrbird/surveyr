@@ -101,7 +101,8 @@
 #' e$candidates)`.
 #'
 #' @seealso [svy_comps()] to see how far each target is from the weighted
-#'   result, [svy_rake_trim()] for exact raking within fixed caps.
+#'   result, [svy_rake_trim()] for exact raking within fixed caps;
+#'   `vignette("trimming")` compares the trimming approaches.
 #'
 #' @examples
 #' data(survey_df)
@@ -117,6 +118,7 @@
 #' svy_stats(w, conf_level = 0.95, p = 0.5)$wt_ratio
 #' max(abs(svy_comps(survey_df, target_list, weights = w)$target_wt_diff))
 #'
+#' @family weighting functions
 #' @export
 svy_rake_optimize <- function(data,
                               targets,
