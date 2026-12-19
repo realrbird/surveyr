@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 278" width="240" height="278" role="img" aria-label="surveyr">
+  <polygon points="120,4 236,71 236,207 120,274 4,207 4,71" fill="#1f3a5f" stroke="#7fb3d5" stroke-width="6"/>
+  <g fill="#7fb3d5">
+    <rect x="52"  y="150" width="22" height="40" rx="3"/>
+    <rect x="82"  y="118" width="22" height="72" rx="3"/>
+    <rect x="112" y="96"  width="22" height="94" rx="3"/>
+    <rect x="142" y="126" width="22" height="64" rx="3"/>
+    <rect x="172" y="140" width="22" height="50" rx="3"/>
+  </g>
+  <path d="M46 132 C 90 80, 150 80, 200 128" fill="none" stroke="#f5b041" stroke-width="6" stroke-linecap="round"/>
+  <text x="120" y="232" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="40" font-weight="700" fill="#ffffff">surveyr</text>
+</svg>
