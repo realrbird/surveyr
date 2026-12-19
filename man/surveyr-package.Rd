@@ -6,7 +6,17 @@
 \alias{surveyr-package}
 \title{surveyr: survey weighting, raking and diagnostics}
 \description{
-Tools for producing and evaluating survey weights. Provides raking to population margins with optional group-wise fitting, combined rake-and-trim and constraint-driven trimming, target preparation, imputation, and weight diagnostics covering design effect, effective sample size and target alignment. Raking is performed with the 'survey' package.
+surveyr produces and checks survey weights: it validates targets before
+raking, rakes (optionally within groups), trims or optimizes the weights to
+a maximum design effect or weight ratio, and reports diagnostics for one or
+several sets of weights, ready to export to Excel.
+}
+\details{
+Start with \code{vignette("surveyr")}. The other articles cover preparing
+targets (\code{vignette("targets")}), trimming (\code{vignette("trimming")}),
+weighting an opt-in online sample (\code{vignette("nonprob")}), diagnostics
+(\code{vignette("diagnostics")}) and raking within groups
+(\code{vignette("by-group")}).
 }
 \section{Conventions}{
 
@@ -39,6 +49,7 @@ caught with \code{\link[=tryCatch]{tryCatch()}}.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://realrbird.github.io/surveyr/}
   \item \url{https://github.com/realrbird/surveyr}
   \item Report bugs at \url{https://github.com/realrbird/surveyr/issues}
 }
@@ -48,4 +59,3 @@ Useful links:
 \strong{Maintainer}: Robert Bird \email{rbird3@gmail.com}
 
 }
-\keyword{internal}

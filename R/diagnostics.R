@@ -25,7 +25,8 @@
 #' @return An object of class `surveyr_diagnostics`: a list with elements
 #'   `stats`, `tiles` and `comps`, each a tibble.
 #'
-#' @seealso [svy_flatten()], [svy_write_xlsx()], [svy_compare()].
+#' @seealso [svy_flatten()], [svy_write_xlsx()], [svy_compare()];
+#'   `vignette("diagnostics")` walks through every diagnostic.
 #'
 #' @examples
 #' data(survey_df)
@@ -38,6 +39,7 @@
 #' d
 #' d$stats
 #'
+#' @family diagnostics
 #' @export
 svy_diagnostics <- function(data,
                             targets,
@@ -121,6 +123,7 @@ print.surveyr_diagnostics <- function(x, ...) {
 #' )
 #' svy_flatten(base = d)
 #'
+#' @family diagnostics
 #' @export
 svy_flatten <- function(...) {
 
@@ -184,13 +187,17 @@ svy_flatten <- function(...) {
 #'
 #' @return `path`, invisibly.
 #'
-#' @examples
-#' \dontrun{
+#' @examplesIf requireNamespace("writexl", quietly = TRUE)
+#' data(survey_df)
+#' data(target_list)
 #' d <- svy_diagnostics(survey_df, target_list, weights = survey_df$WEIGHT,
 #'                      conf_level = 0.95, p = 0.5, probs = c(0, 0.5, 1))
-#' svy_write_xlsx(final = d, path = "diagnostics.xlsx")
-#' }
+#' path <- tempfile(fileext = ".xlsx")
+#' svy_write_xlsx(final = d, path = path)
+#' file.exists(path)
+#' unlink(path)
 #'
+#' @family diagnostics
 #' @export
 svy_write_xlsx <- function(..., path, flat = FALSE) {
 
@@ -250,6 +257,7 @@ svy_write_xlsx <- function(..., path, flat = FALSE) {
 #'   conf_level = 0.95, p = 0.5, probs = c(0, 0.5, 1)
 #' )
 #'
+#' @family diagnostics
 #' @export
 svy_compare <- function(data, targets, weights, conf_level, p, probs, .by = NULL) {
 

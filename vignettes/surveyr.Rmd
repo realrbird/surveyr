@@ -1,0 +1,137 @@
+---
+title: "Get started with surveyr"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started with surveyr}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+This article walks through the whole weighting workflow on the bundled data:
+**check, rake, trim, diagnose, export**. Every step returns either a plain
+weight vector or a tidy tibble, so each one fits into an ordinary data
+pipeline.
+
+```{r setup}
+library(surveyr)
+```
+
+## The data
+
+`survey_df` is a synthetic sample of 2,000 respondents with three
+demographic factors and a starting weight. `target_list` holds population
+targets for the same three variables.
+
+```{r}
+head(survey_df)
+names(target_list)
+target_list$age_group
+```
+
+Targets can be data frames (as here), or named numeric vectors such as
+`c(male = 49, female = 51)`. Percentages, proportions and counts all work.
+
+## 1. Check
+
+Raking fails on mismatched levels, missing values and empty cells. Find those
+problems before raking with `svy_check()`. `base_weight` is always a column
+name, so for an unweighted sample add a column of 1s first.
+
+```{r}
+survey_df$BASE_WT <- 1
+svy_check(survey_df, target_list, base_weight = "BASE_WT")
+```
+
+A zero-row result means the data is ready. Here is what a problem looks like:
+
+```{r}
+broken <- survey_df
+broken$region[1:5] <- NA
+svy_check(broken, target_list, base_weight = "BASE_WT")
+```
+
+## 2. Rake
+
+`svy_rake()` returns a numeric vector in row order, scaled to sum to the
+number of cases, so you can assign it straight to a column.
+
+```{r}
+survey_df$RAKE_WT <- svy_rake(survey_df, target_list, base_weight = "BASE_WT")
+summary(survey_df$RAKE_WT)
+```
+
+Raking hits every target exactly:
+
+```{r}
+svy_comps(survey_df, target_list, weights = survey_df$RAKE_WT)
+```
+
+## 3. Trim
+
+Extreme weights inflate variance. `svy_rake_trim()` rakes and trims
+repeatedly until the weights hit the targets *and* stay within the caps. Caps
+are on the mean-1 scale, so `max_weight = 3` means three times the average
+weight. The bundled sample is already close to its targets, so its raked
+weights are mild and the caps here are tight; `vignette("trimming")` shows a
+more skewed sample.
+
+```{r}
+survey_df$TRIM_WT <- svy_rake_trim(survey_df, target_list,
+                                   base_weight = "BASE_WT",
+                                   min_weight = 0.9, max_weight = 1.08)
+range(survey_df$TRIM_WT)
+```
+
+When you'd rather state a limit on the design effect than choose caps,
+`svy_rake_optimize()` searches for the loosest cap that meets it. See
+`vignette("trimming")`.
+
+## 4. Diagnose
+
+`svy_stats()` gives the design effect, effective sample size and margin of
+error. Choices that change the answer (`conf_level`, `p`) have no defaults.
+
+```{r}
+svy_stats(survey_df$RAKE_WT, conf_level = 0.95, p = 0.5)
+```
+
+`svy_compare()` puts several weights side by side in one long tibble:
+
+```{r}
+cmp <- svy_compare(
+  survey_df, target_list,
+  weights = list(base = survey_df$WEIGHT,
+                 raked = survey_df$RAKE_WT,
+                 trimmed = survey_df$TRIM_WT),
+  conf_level = 0.95, p = 0.5, probs = c(0, 0.01, 0.5, 0.99, 1)
+)
+cmp[cmp$component == "stats", c("label", "n", "deff", "ess", "moe", "wt_ratio")]
+```
+
+## 5. Export
+
+`svy_write_xlsx()` writes diagnostics to a workbook with one tab per
+component, which is what most stakeholders want to receive.
+
+```{r, eval = requireNamespace("writexl", quietly = TRUE)}
+d <- svy_diagnostics(survey_df, target_list, weights = survey_df$TRIM_WT,
+                     conf_level = 0.95, p = 0.5, probs = c(0, 0.5, 1),
+                     label = "trimmed")
+path <- tempfile(fileext = ".xlsx")
+svy_write_xlsx(trimmed = d, path = path)
+file.exists(path)
+```
+
+## Where next
+
+* `vignette("targets")`: preparing targets, collapsing levels, interlocking
+  targets and missing data.
+* `vignette("trimming")`: the bias/variance trade-off.
+* `vignette("nonprob")`: weighting an opt-in online sample.
+* `vignette("diagnostics")`: every diagnostic in detail.
+* `vignette("by-group")`: raking within groups and projecting to population
+  totals.

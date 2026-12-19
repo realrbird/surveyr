@@ -1,7 +1,7 @@
 # Compare svy_rake_optimize() in the legacy (0.0.0.9000) and new versions of
 # surveyr on the same prepared data, targets and base weights.
 #
-# Run this on Posit Workbench in a fresh R session. It runs each version in its
+# Run this in a fresh R session. It runs each version in its
 # own background R process (via callr), so both can be compared without
 # restarting. Nothing is installed into your normal library.
 #
@@ -13,7 +13,7 @@
 #   pak::pkg_install("realrbird/surveyr@optimize-fit", lib = "~/lib-surveyr-new")
 #
 # Inputs: save the prepared data frame and the target list with saveRDS()
-# from your October and November weighting scripts, at the point where they
+# from your weighting scripts, at the point where they
 # are passed to svy_rake_optimize(). The targets must be in the legacy form
 # (a named list of tibbles: a factor column named for the variable, plus
 # Freq summing to 100), which both versions accept.
@@ -21,15 +21,15 @@
 # ---- settings: edit these --------------------------------------------------
 
 runs <- list(
-  october = list(
-    data    = "october_prepared.rds",
-    targets = "october_targets.rds",
+  run1 = list(
+    data    = "run1_prepared.rds",
+    targets = "run1_targets.rds",
     base_weight = "initial_weight",
     limits  = list(max_deff = 2)
   ),
-  november = list(
-    data    = "november_prepared.rds",
-    targets = "november_targets.rds",
+  run2 = list(
+    data    = "run2_prepared.rds",
+    targets = "run2_targets.rds",
     base_weight = "initial_weight",
     limits  = list(max_deff = 2)
   )

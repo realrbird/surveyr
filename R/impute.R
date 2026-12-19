@@ -52,6 +52,7 @@
 #' }
 #' }
 #'
+#' @family data and target preparation
 #' @export
 svy_impute <- function(data,
                        vars_to_impute,

@@ -34,4 +34,13 @@ svy_normalize(w, .by = g) # sums to 2 within each group
 }
 \seealso{
 \code{\link[=svy_project]{svy_project()}} to move to population scale instead.
+
+Other weighting functions: 
+\code{\link{svy_project}()},
+\code{\link{svy_rake}()},
+\code{\link{svy_rake_optimize}()},
+\code{\link{svy_rake_trim}()},
+\code{\link{svy_trim}()},
+\code{\link{svy_trim_points}()}
 }
+\concept{weighting functions}

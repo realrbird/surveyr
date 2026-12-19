@@ -42,3 +42,13 @@ data(survey_df)
 svy_trim_points(survey_df$WEIGHT, 0.01, 0.99, max_weight = 60)
 
 }
+\seealso{
+Other weighting functions: 
+\code{\link{svy_normalize}()},
+\code{\link{svy_project}()},
+\code{\link{svy_rake}()},
+\code{\link{svy_rake_optimize}()},
+\code{\link{svy_rake_trim}()},
+\code{\link{svy_trim}()}
+}
+\concept{weighting functions}

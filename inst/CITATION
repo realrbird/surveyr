@@ -1,0 +1,13 @@
+bibentry(
+  bibtype  = "Manual",
+  title    = "{surveyr}: Survey Weighting, Raking and Diagnostics",
+  author   = person("Robert", "Bird"),
+  year     = "2026",
+  note     = paste("R package version", meta$Version),
+  url      = "https://realrbird.github.io/surveyr/",
+  textVersion = paste0(
+    "Bird R (2026). surveyr: Survey Weighting, Raking and Diagnostics. ",
+    "R package version ", meta$Version, ". ",
+    "https://realrbird.github.io/surveyr/"
+  )
+)

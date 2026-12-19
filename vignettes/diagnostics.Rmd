@@ -1,0 +1,105 @@
+---
+title: "Diagnosing weights"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Diagnosing weights}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+Every set of weights should ship with three answers: how much precision did
+weighting cost, how extreme are the weights, and how well do they match the
+targets? surveyr gives one function for each, one that bundles them, and one
+that compares several weights at once.
+
+```{r setup}
+library(surveyr)
+survey_df$BASE_WT <- 1
+raked   <- svy_rake(survey_df, target_list, base_weight = "BASE_WT")
+trimmed <- svy_trim(raked, lower_quantile = 0.05, upper_quantile = 0.95,
+                    rescale = TRUE)
+```
+
+## Precision: `svy_stats()`
+
+The Kish design effect, effective sample size and margin of error, plus the
+spread of the weights. `conf_level` and `p` have no defaults, so every report
+says what it assumed.
+
+```{r}
+svy_stats(raked, conf_level = 0.95, p = 0.5)
+```
+
+With `.by`, one row per group:
+
+```{r}
+svy_stats(raked, conf_level = 0.95, p = 0.5, .by = survey_df$region)
+```
+
+## Extremes: `svy_tiles()`
+
+```{r}
+svy_tiles(raked, probs = c(0, 0.01, 0.05, 0.5, 0.95, 0.99, 1))
+```
+
+## Target alignment: `svy_comps()`
+
+Target, unweighted and weighted percentages for every level, and the
+differences. Raked weights hit the targets; trimmed ones drift slightly.
+
+```{r}
+svy_comps(survey_df, target_list, weights = trimmed)
+```
+
+## Everything at once: `svy_diagnostics()`
+
+`svy_diagnostics()` returns all three as tidy tibbles in one object.
+
+```{r}
+d <- svy_diagnostics(survey_df, target_list, weights = trimmed,
+                     conf_level = 0.95, p = 0.5,
+                     probs = c(0, 0.5, 1), label = "trimmed")
+d
+names(d)
+```
+
+`svy_flatten()` stacks one or more diagnostics into a single long tibble,
+convenient for filtering or plotting:
+
+```{r}
+flat <- svy_flatten(trimmed = d)
+head(flat)
+```
+
+## Several weights: `svy_compare()`
+
+The usual question is not "are these weights good" but "which of these is
+better". `svy_compare()` runs the diagnostics for each named weight vector
+and stacks the results.
+
+```{r}
+cmp <- svy_compare(
+  survey_df, target_list,
+  weights = list(base = survey_df$WEIGHT, raked = raked, trimmed = trimmed),
+  conf_level = 0.95, p = 0.5, probs = c(0, 0.5, 1)
+)
+cmp[cmp$component == "stats", c("label", "deff", "ess", "moe", "wt_ratio")]
+```
+
+## Sharing: `svy_write_xlsx()`
+
+Stakeholders usually want a spreadsheet. `svy_write_xlsx()` writes one tab
+per component (or one flat tab with `flat = TRUE`). It needs the writexl
+package.
+
+```{r, eval = requireNamespace("writexl", quietly = TRUE)}
+d_raked <- svy_diagnostics(survey_df, target_list, weights = raked,
+                           conf_level = 0.95, p = 0.5, probs = c(0, 0.5, 1))
+path <- tempfile(fileext = ".xlsx")
+svy_write_xlsx(raked = d_raked, trimmed = d, path = path)
+file.exists(path)
+```

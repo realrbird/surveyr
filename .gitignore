@@ -6,3 +6,4 @@
 .quarto
 Claude outputs/
 *.tar.gz
+docs

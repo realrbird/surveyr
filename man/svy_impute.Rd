@@ -78,3 +78,15 @@ if (requireNamespace("mice", quietly = TRUE) &&
 }
 
 }
+\seealso{
+Other data and target preparation: 
+\code{\link{svy_check}()},
+\code{\link{svy_collapse}()},
+\code{\link{svy_count}()},
+\code{\link{svy_counts}()},
+\code{\link{svy_create_joint_var}()},
+\code{\link{svy_mode}()},
+\code{\link{svy_reproportion_targets}()},
+\code{\link{svy_unique}()}
+}
+\concept{data and target preparation}

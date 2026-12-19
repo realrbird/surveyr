@@ -15,6 +15,7 @@
 #' svy_mode(c(1, 2, 2, 3, NA))
 #' svy_mode(c("b", "a", "b", "a"))   # tie: "a"
 #'
+#' @family data and target preparation
 #' @export
 svy_mode <- function(x, print_output = FALSE) {
 
@@ -48,6 +49,7 @@ svy_mode <- function(x, print_output = FALSE) {
 #' svy_unique(c(3, 1, NA, 3, 2))
 #' svy_unique(c(3, 1, NA, 3, 2), na_rm = FALSE)
 #'
+#' @family data and target preparation
 #' @export
 svy_unique <- function(x, na_rm = TRUE, sort = TRUE) {
   check_flag(na_rm)

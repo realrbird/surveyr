@@ -31,6 +31,7 @@
 #' levels(bad$region)[1] <- "NE"
 #' svy_check(bad, target_list, base_weight = "BASE_WT")
 #'
+#' @family data and target preparation
 #' @export
 svy_check <- function(data,
                       targets,

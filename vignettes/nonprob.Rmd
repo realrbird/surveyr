@@ -1,0 +1,202 @@
+---
+title: "Weighting an opt-in online sample"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Weighting an opt-in online sample}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2, dpi = 96)
+```
+
+Most product and UX surveys are not probability samples. Respondents are
+people who saw an in-app prompt, clicked a banner, or joined a research
+panel, and they differ from the population you want to describe: they are
+younger, more educated and, above all, *more interested in the topic*.
+
+This article simulates that situation end to end, so we know the true answer
+and can see exactly what weighting buys you, and what it costs.
+
+```{r setup}
+library(surveyr)
+```
+
+## A population with a known answer
+
+We build a population of 100,000 adults. The outcome, `uses_ai`, is whether
+someone uses an AI assistant weekly. It depends on age, education and an
+unobserved `interest` in technology. We also record `online`, how often
+someone is online, which is correlated with interest and for which a
+population benchmark exists (as it does in practice, from large government or
+industry surveys).
+
+```{r population}
+set.seed(2026)
+N <- 100000
+age_lv  <- c("18-29", "30-44", "45-64", "65+")
+educ_lv <- c("HS or less", "Some college", "BA+")
+
+age <- sample(age_lv, N, TRUE, c(.20, .25, .33, .22))
+p_educ <- list("18-29" = c(.40, .35, .25), "30-44" = c(.35, .27, .38),
+               "45-64" = c(.42, .27, .31), "65+"   = c(.48, .25, .27))
+educ <- character(N)
+for (a in age_lv) {
+  i <- age == a
+  educ[i] <- sample(educ_lv, sum(i), TRUE, p_educ[[a]])
+}
+sex      <- sample(c("Female", "Male"), N, TRUE, c(.51, .49))
+region   <- sample(c("Northeast", "Midwest", "South", "West"), N, TRUE,
+                   c(.17, .21, .38, .24))
+interest <- rnorm(N)
+online   <- cut(interest + rnorm(N, sd = 0.7), c(-Inf, -0.5, 0.7, Inf),
+               labels = c("Less than daily", "Daily", "Constantly"))
+
+age_eff  <- c("18-29" = 1.0, "30-44" = 0.5, "45-64" = -0.2, "65+" = -0.9)
+educ_eff <- c("HS or less" = -0.6, "Some college" = 0, "BA+" = 0.7)
+uses_ai  <- rbinom(N, 1, plogis(-0.3 + age_eff[age] + educ_eff[educ] +
+                                  0.8 * interest))
+
+population <- data.frame(
+  age_group = factor(age, age_lv),
+  educ      = factor(educ, educ_lv),
+  sex       = factor(sex),
+  region    = factor(region, c("Northeast", "Midwest", "South", "West")),
+  online    = online,
+  uses_ai   = uses_ai
+)
+
+truth <- mean(population$uses_ai)
+truth
+```
+
+## A biased opt-in sample
+
+People opt in with a probability that rises with youth, education and
+interest. We draw 2,000 of them.
+
+```{r sample}
+draw_optin <- function(pop, n) {
+  propensity <- exp(c("18-29" = 1.1, "30-44" = 0.6, "45-64" = 0,
+                      "65+" = -0.8)[as.character(pop$age_group)] +
+                    c("HS or less" = -0.7, "Some college" = 0,
+                      "BA+" = 0.6)[as.character(pop$educ)] +
+                    0.6 * interest + 0.2 * (pop$sex == "Male"))
+  s <- pop[sample(nrow(pop), n, prob = propensity), ]
+  s$BASE_WT <- 1
+  s
+}
+optin <- draw_optin(population, 2000)
+mean(optin$uses_ai)
+```
+
+The raw estimate is far too high. The sample is skewed on every variable we
+can see:
+
+```{r targets}
+demo_targets <- svy_counts(population, list("age_group", "educ", "sex", "region"))
+full_targets <- c(demo_targets, svy_counts(population, list("online")))
+
+comps <- svy_comps(optin, full_targets)
+comps[, c("variable", "level", "target_pct", "unwt_pct", "target_unwt_diff")]
+```
+
+`svy_counts()` produced the targets straight from the population data. In
+real work the targets come from a census or benchmark survey; any data frame
+or named vector of percentages, proportions or counts works.
+
+## Rake
+
+We weight twice: once to demographics only, and once adding the `online`
+benchmark, which is our best proxy for the unobserved interest.
+
+```{r rake}
+svy_check(optin, full_targets, base_weight = "BASE_WT")
+
+optin$W_DEMO <- svy_rake(optin, demo_targets, base_weight = "BASE_WT")
+optin$W_FULL <- svy_rake(optin, full_targets, base_weight = "BASE_WT")
+
+est <- c(
+  Unweighted              = mean(optin$uses_ai),
+  `Raked: demographics`   = weighted.mean(optin$uses_ai, optin$W_DEMO),
+  `Raked: + online`       = weighted.mean(optin$uses_ai, optin$W_FULL)
+)
+round(100 * (est - truth), 1)   # bias in percentage points
+```
+
+Raking on demographics removes a large share of the bias; adding a variable
+related to the *reason* people opted in removes more. No weighting removes it
+all, because selection also depends on interest itself, which we never
+observe. That residual bias is the honest limit of weighting a non-probability
+sample, and it is why the choice of weighting variables matters more than the
+choice of algorithm.
+
+## The cost: effective sample size
+
+Weighting trades variance for bias. `svy_stats()` reports the Kish design
+effect and the effective sample size.
+
+```{r stats}
+cmp <- svy_compare(
+  optin, full_targets,
+  weights = list(unweighted = optin$BASE_WT,
+                 demographics = optin$W_DEMO,
+                 full = optin$W_FULL),
+  conf_level = 0.95, p = 0.5, probs = c(0, 0.5, 1)
+)
+cmp[cmp$component == "stats", c("label", "deff", "ess", "moe", "wt_ratio")]
+```
+
+The full weights cut the effective sample size by more than half, and widen
+the margin of error accordingly. Trimming (see `vignette("trimming")`) can buy
+some of that back.
+
+## Over many samples
+
+One sample can mislead, so we repeat the draw 40 times and compare the spread
+of estimates from each approach. The last one trims the full weights at five
+times the mean weight.
+
+```{r repeat}
+reps <- t(replicate(40, {
+  s <- draw_optin(population, 2000)
+  w_demo <- svy_rake(s, demo_targets, base_weight = "BASE_WT")
+  w_full <- svy_rake(s, full_targets, base_weight = "BASE_WT")
+  w_trim <- svy_trim(w_full, max_weight = 5, rescale = TRUE)
+  c(Unweighted = mean(s$uses_ai),
+    Demographics = weighted.mean(s$uses_ai, w_demo),
+    `+ online` = weighted.mean(s$uses_ai, w_full),
+    `+ online, trimmed` = weighted.mean(s$uses_ai, w_trim))
+}))
+```
+
+```{r plot, fig.alt = "Strip chart of estimates from 40 opt-in samples. Unweighted estimates sit far above the true value; raking to demographics moves them closer; adding the online benchmark moves them closer still; trimming adds a little bias back."}
+op <- par(mar = c(4, 9, 1, 1))
+stripchart(as.data.frame(100 * reps), method = "jitter", pch = 16,
+           col = adjustcolor("#2c7fb8", 0.6), las = 1,
+           xlab = "Estimated % using AI weekly",
+           xlim = range(c(100 * reps, 100 * truth)), ylim = c(0.7, 4.6))
+abline(v = 100 * truth, lty = 2, lwd = 2, col = "#d95f0e")
+text(100 * truth, 4.5, "truth", pos = 4, col = "#d95f0e")
+par(op)
+```
+
+```{r summary}
+data.frame(
+  bias_pts = round(100 * (colMeans(reps) - truth), 1),
+  sd_pts   = round(100 * apply(reps, 2, sd), 1),
+  rmse_pts = round(100 * sqrt(colMeans((reps - truth)^2)), 1)
+)
+```
+
+## Takeaways
+
+* Weighting an opt-in sample to demographics helps, but the variables that
+  drive *participation* (here, interest) matter most. Look for benchmarks
+  that proxy for them.
+* Every reduction in bias costs effective sample size. Report the design
+  effect alongside the estimate, as `svy_stats()` does.
+* Trimming caps the cost. Choose caps by looking at both sides of the
+  trade-off, as in `vignette("trimming")`.

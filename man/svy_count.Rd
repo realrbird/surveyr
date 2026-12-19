@@ -43,3 +43,15 @@ svy_count(survey_df, "region")
 svy_count(survey_df, c("age_group", "sex_group"), wt = "WEIGHT")
 
 }
+\seealso{
+Other data and target preparation: 
+\code{\link{svy_check}()},
+\code{\link{svy_collapse}()},
+\code{\link{svy_counts}()},
+\code{\link{svy_create_joint_var}()},
+\code{\link{svy_impute}()},
+\code{\link{svy_mode}()},
+\code{\link{svy_reproportion_targets}()},
+\code{\link{svy_unique}()}
+}
+\concept{data and target preparation}

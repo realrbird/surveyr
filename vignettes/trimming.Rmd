@@ -1,0 +1,198 @@
+---
+title: "Trimming and the bias/variance trade-off"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Trimming and the bias/variance trade-off}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2, dpi = 96)
+```
+
+Raking a skewed sample produces some very large weights. A handful of
+respondents then carry a large share of the estimate, the design effect
+grows, and the margin of error widens. Trimming caps the weights to limit
+that, at the cost of moving the weighted sample away from its targets.
+
+surveyr gives you four tools for this:
+
+| Function | What it does | Hits targets exactly? |
+|---|---|---|
+| `svy_trim()` | Caps a weight vector once | No |
+| `svy_trim_points()` | Reports the caps `svy_trim()` would apply | n/a |
+| `svy_rake_trim()` | Rakes and trims until targets *and* caps both hold | Yes |
+| `svy_rake_optimize()` | Tightens the cap until a design-effect or weight-ratio limit is met | No, as close as the limit allows |
+
+```{r setup}
+library(surveyr)
+```
+
+## Data
+
+We use the simulated population and opt-in sample from
+`vignette("nonprob")`: 2,000 respondents who skew young, educated and
+interested in technology, and a known true value of the outcome `uses_ai`.
+
+```{r simulate, echo = FALSE}
+set.seed(2026)
+N <- 100000
+age_lv  <- c("18-29", "30-44", "45-64", "65+")
+educ_lv <- c("HS or less", "Some college", "BA+")
+
+age <- sample(age_lv, N, TRUE, c(.20, .25, .33, .22))
+p_educ <- list("18-29" = c(.40, .35, .25), "30-44" = c(.35, .27, .38),
+               "45-64" = c(.42, .27, .31), "65+"   = c(.48, .25, .27))
+educ <- character(N)
+for (a in age_lv) {
+  i <- age == a
+  educ[i] <- sample(educ_lv, sum(i), TRUE, p_educ[[a]])
+}
+sex      <- sample(c("Female", "Male"), N, TRUE, c(.51, .49))
+region   <- sample(c("Northeast", "Midwest", "South", "West"), N, TRUE,
+                   c(.17, .21, .38, .24))
+interest <- rnorm(N)
+online   <- cut(interest + rnorm(N, sd = 0.7), c(-Inf, -0.5, 0.7, Inf),
+               labels = c("Less than daily", "Daily", "Constantly"))
+
+age_eff  <- c("18-29" = 1.0, "30-44" = 0.5, "45-64" = -0.2, "65+" = -0.9)
+educ_eff <- c("HS or less" = -0.6, "Some college" = 0, "BA+" = 0.7)
+uses_ai  <- rbinom(N, 1, plogis(-0.3 + age_eff[age] + educ_eff[educ] +
+                                  0.8 * interest))
+
+population <- data.frame(
+  age_group = factor(age, age_lv),
+  educ      = factor(educ, educ_lv),
+  sex       = factor(sex),
+  region    = factor(region, c("Northeast", "Midwest", "South", "West")),
+  online    = online,
+  uses_ai   = uses_ai
+)
+
+truth <- mean(population$uses_ai)
+draw_optin <- function(pop, n) {
+  propensity <- exp(c("18-29" = 1.1, "30-44" = 0.6, "45-64" = 0,
+                      "65+" = -0.8)[as.character(pop$age_group)] +
+                    c("HS or less" = -0.7, "Some college" = 0,
+                      "BA+" = 0.6)[as.character(pop$educ)] +
+                    0.6 * interest + 0.2 * (pop$sex == "Male"))
+  s <- pop[sample(nrow(pop), n, prob = propensity), ]
+  s$BASE_WT <- 1
+  s
+}
+optin <- draw_optin(population, 2000)
+```
+
+```{r rake}
+targets <- c(svy_counts(population, list("age_group", "educ", "sex", "region")),
+             svy_counts(population, list("online")))
+raked <- svy_rake(optin, targets, base_weight = "BASE_WT")
+svy_stats(raked, conf_level = 0.95, p = 0.5)
+svy_tiles(raked, probs = c(0, 0.01, 0.5, 0.99, 1))
+```
+
+The largest weight is many times the average, and the design effect is close
+to 3: these 2,000 interviews carry the precision of about 700.
+
+## `svy_trim()` and `svy_trim_points()`
+
+`svy_trim()` caps a weight vector at quantiles, absolute values, or both. Two
+choices have no defaults because they decide what the weights mean: where to
+cut, and whether to `rescale` the trimmed weights back to the original total.
+`svy_trim_points()` shows the caps first, and which rule bound.
+
+```{r trim}
+svy_trim_points(raked, lower_quantile = 0.01, upper_quantile = 0.99,
+                max_weight = 6)
+trimmed <- svy_trim(raked, lower_quantile = 0.01, upper_quantile = 0.99,
+                    max_weight = 6, rescale = TRUE)
+svy_stats(trimmed, conf_level = 0.95, p = 0.5)[, c("deff", "ess", "wt_ratio")]
+```
+
+## The trade-off across caps
+
+For a grid of upper caps, we trim the raked weights and record the design
+effect, the largest gap between a weighted margin and its target, and the
+error in the estimate of `uses_ai`.
+
+```{r grid}
+caps <- c(16, 12, 10, 8, 6, 5, 4, 3, 2.5, 2, 1.5)
+grid <- do.call(rbind, lapply(caps, function(cap) {
+  w <- svy_trim(raked, max_weight = cap, rescale = TRUE)
+  data.frame(
+    cap        = cap,
+    deff       = svy_stats(w, conf_level = 0.95, p = 0.5)$deff,
+    target_gap = max(abs(svy_comps(optin, targets, weights = w)$target_wt_diff)),
+    bias       = 100 * (weighted.mean(optin$uses_ai, w) - truth)
+  )
+}))
+round(grid, 2)
+```
+
+```{r plot, fig.alt = "Line chart of design effect against the largest target error, one point per cap. Tighter caps lower the design effect but increase the distance from the targets."}
+op <- par(mar = c(4.2, 4.2, 1, 1))
+plot(grid$target_gap, grid$deff, type = "b", pch = 16, col = "#2c7fb8",
+     xlab = "Largest gap between weighted margin and target (points)",
+     ylab = "Kish design effect")
+text(grid$target_gap, grid$deff, paste0("cap ", grid$cap), pos = 4,
+     cex = 0.75, col = "grey30")
+par(op)
+```
+
+Each step down the grid buys a lower design effect with a larger departure
+from the targets, and the outcome estimate drifts back toward the raw,
+biased sample. There is no universally right cap: the point is to choose one
+knowing what it costs.
+
+## `svy_rake_trim()`: caps and targets together
+
+Trimming after raking leaves the margins off target. `svy_rake_trim()` rakes,
+trims, and rakes again from the trimmed weights until the weights satisfy
+both. Caps are on the mean-1 scale. Tight caps on a skewed sample may be
+impossible to meet together with every target; in that case it stops with an
+error rather than returning weights that miss either.
+
+```{r rake-trim}
+rt <- svy_rake_trim(optin, targets, base_weight = "BASE_WT",
+                    max_weight = 5, max_iter = 50)
+svy_stats(rt, conf_level = 0.95, p = 0.5)[, c("deff", "ess", "max")]
+max(abs(svy_comps(optin, targets, weights = rt)$target_wt_diff))
+```
+
+## `svy_rake_optimize()`: start from the limit
+
+Often the requirement is stated as a limit, such as "design effect no more
+than 2". `svy_rake_optimize()` tightens the cap step by step, raking and
+trimming at each, and returns the loosest cap that meets the limit, so no
+more trimming is done than needed. The targets are then met as closely as the
+limit allows.
+
+```{r optimize}
+opt <- svy_rake_optimize(optin, targets, base_weight = "BASE_WT",
+                         max_deff = 2)
+svy_stats(opt, conf_level = 0.95, p = 0.5)[, c("deff", "ess", "max")]
+max(abs(svy_comps(optin, targets, weights = opt)$target_wt_diff))
+```
+
+## Side by side
+
+```{r compare}
+cmp <- svy_compare(
+  optin, targets,
+  weights = list(raked = raked, trimmed = trimmed,
+                 rake_trim = rt, optimized = opt),
+  conf_level = 0.95, p = 0.5, probs = c(0, 1)
+)
+stats <- cmp[cmp$component == "stats", c("label", "deff", "ess", "moe", "wt_ratio")]
+stats$bias <- 100 * (sapply(list(raked, trimmed, rt, opt), function(w)
+  weighted.mean(optin$uses_ai, w)) - truth)
+stats
+```
+
+`svy_rake_trim()` keeps every target exact and lowers the design effect a
+little. `svy_rake_optimize()` meets the design-effect limit, but gives up the
+most on the targets and on bias. Simple trimming falls in between. Which one
+is right depends on whether the targets or the precision are the harder
+constraint for the study.

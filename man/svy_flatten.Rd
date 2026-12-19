@@ -30,3 +30,13 @@ d <- svy_diagnostics(
 svy_flatten(base = d)
 
 }
+\seealso{
+Other diagnostics: 
+\code{\link{svy_compare}()},
+\code{\link{svy_comps}()},
+\code{\link{svy_diagnostics}()},
+\code{\link{svy_stats}()},
+\code{\link{svy_tiles}()},
+\code{\link{svy_write_xlsx}()}
+}
+\concept{diagnostics}

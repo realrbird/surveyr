@@ -2,9 +2,14 @@
 ^\.Rproj\.user$
 ^LICENSE\.md$
 ^README\.Rmd$
-^README\.html$
 ^data-raw$
 ^\.github$
 ^\.DS_Store$
-^Claude outputs$
 ^validation$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^codecov\.yml$
+^cran-comments\.md$
+^CRAN-SUBMISSION$
+^CODE_OF_CONDUCT\.md$
